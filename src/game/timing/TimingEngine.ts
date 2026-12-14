@@ -21,7 +21,12 @@ export function windows(
 ) {
   const times = [0, 0]
   for (let i = 1; i <= 100; i++) {
-    const band = i <= (onlineMs?70:tuning.split1) ? 0 : i <= (onlineMs?90:tuning.split2) ? 1 : 2
+    const band =
+      i <= (onlineMs ? 70 : tuning.split1)
+        ? 0
+        : i <= (onlineMs ? 90 : tuning.split2)
+          ? 1
+          : 2
     times.push(
       times[i] +
         (onlineMs ?? COUNTER_MS[speed])[band] *

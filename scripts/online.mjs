@@ -1,0 +1,243 @@
+import { chromium, devices } from '@playwright/test'
+import { mkdir, writeFile } from 'node:fs/promises'
+import assert from 'node:assert/strict'
+const url = process.env.GAME_URL || 'http://127.0.0.1:4174/'
+const live = url.startsWith('https:')
+const dir = 'docs/multiplayer/' + (live ? 'live' : 'local')
+await mkdir(dir, { recursive: true })
+const browser = await chromium.launch({
+  channel: 'chrome',
+  args: [
+    '--enable-gpu',
+    '--force_high_performance_gpu',
+    '--disable-background-timer-throttling',
+    '--disable-renderer-backgrounding',
+    '--disable-backgrounding-occluded-windows',
+  ],
+})
+const pages = [],
+  errors = [],
+  wires = []
+const shot = (p, name) =>
+  p.screenshot({
+    path: dir + '/' + name + '.png',
+    animations: 'disabled',
+    timeout: 15000,
+  })
+try {
+  const names = ['Efe', 'Deniz', 'Çağrı']
+  for (let i = 0; i < 3; i++) {
+    const context = await browser.newContext(
+      i === 2
+        ? { ...devices['Pixel 5 landscape'], deviceScaleFactor: 1.25 }
+        : { viewport: { width: 1280, height: 720 } },
+    )
+    const p = await context.newPage()
+    pages.push(p)
+    p.setDefaultTimeout(30000)
+    p.on('pageerror', (e) => {
+      errors.push(e.message)
+      console.log('page error', e.stack?.slice(0, 480))
+    })
+    p.on('websocket', (ws) => {
+      if (ws.url().includes('/socket.io/')) wires.push(ws.url().split('?')[0])
+    })
+  }
+  const [a, b, c] = pages
+  const btn = (p, name) => p.getByRole('button', { name, exact: true })
+  await a.goto(url)
+  await a.locator('.friends-entry').waitFor()
+  await a.evaluate(() => document.fonts.ready)
+  await shot(a, 'menu')
+  await a.locator('.friends-entry').click()
+  await a.locator('.hub input').first().fill(names[0])
+  await a.locator('.server-line.ok').waitFor({ timeout: 90000 })
+  await shot(a, 'entry')
+  await a.locator('.create').click()
+  const code = await a.locator('.invite b').innerText()
+  assert.match(code, /^[A-Z2-9]{6}$/)
+  await a.getByLabel('Tur', { exact: true }).selectOption('1')
+  await a.getByLabel('Bot sayısı').selectOption('2')
+  await a.getByLabel('Pist', { exact: true }).selectOption('neon-city')
+  await Promise.all(
+    [b, c].map(async (p, j) => {
+      await p.goto(url + '?room=' + code.toLowerCase())
+      if (j === 1) await p.reload()
+      await p
+        .locator('.hub input')
+        .first()
+        .fill(names[j + 1])
+      assert.equal(
+        await p.getByLabel('Oda kodu', { exact: true }).inputValue(),
+        code,
+      )
+      await btn(p, 'JOIN ROOM').click()
+      await p.locator('.pilot.self').waitFor()
+      await btn(p, 'Sonraki araç').click()
+    }),
+  )
+  await a.locator('.pilot').nth(4).waitFor()
+  const ids = await Promise.all(
+    pages.map((p) =>
+      p.evaluate(
+        () => JSON.parse(sessionStorage.getItem('chrono-friends-session')).id,
+      ),
+    ),
+  )
+  assert.equal(new Set(ids).size, 3)
+  console.log('three pilots joined', wires)
+  await Promise.all(pages.map((p) => p.locator('.ready-btn').click()))
+  await a.waitForSelector('.pit-actions .primary:enabled')
+  await shot(a, 'lobby')
+  await shot(c, 'mobile-lobby')
+  await a.locator('.pit-actions .primary').click()
+  await Promise.all(pages.map((p) => p.waitForSelector('.stop-button:enabled')))
+  const read = async (p) =>
+    p.locator('.race-screen').evaluate((el) => ({
+      go: el.dataset.go,
+      round: el.dataset.round,
+      profile: el.dataset.profile,
+      d: Number(el.dataset.metres),
+      order: Array.from(el.querySelectorAll('.runner'))
+        .sort((a, b) => +a.firstChild.textContent - +b.firstChild.textContent)
+        .map((e) => e.querySelector('strong').textContent),
+      track: el.querySelector('.ribbon>div').firstChild.textContent,
+    }))
+  const states = await Promise.all(pages.map(read))
+  console.log('start', states[0])
+  for (const key of ['go', 'round', 'profile', 'track', 'order'])
+    assert.equal(new Set(states.map((s) => JSON.stringify(s[key]))).size, 1)
+  assert.ok(states[0].go !== 'Infinity')
+  await a.keyboard.press('Space')
+  await c.locator('.stop-button').tap()
+  await Promise.all(
+    [a, c].map((p) => p.getByText('LOCKED', { exact: true }).waitFor()),
+  )
+  await a.keyboard.press('Escape')
+  await a.locator('.pause').waitFor()
+  await a.waitForTimeout(350)
+  assert.ok((await read(a)).d > states[0].d)
+  await a.keyboard.press('Escape')
+  await b.keyboard.press('Space')
+  await shot(a, 'race')
+  await shot(c, 'mobile-race')
+  await b.context().setOffline(true)
+  await b.waitForTimeout(1300)
+  await b.context().setOffline(false)
+  await b.reload()
+  await b.locator('.hub').waitFor()
+  await b.getByRole('button', { name: /RECONNECT/ }).click()
+  await b.locator('.race-screen').waitFor()
+  assert.equal(
+    await b.evaluate(
+      () => JSON.parse(sessionStorage.getItem('chrono-friends-session')).id,
+    ),
+    ids[1],
+  )
+  await b.waitForFunction(
+    () => Number(document.querySelector('.race-screen')?.dataset.metres) > 10,
+  )
+  assert.equal((await read(b)).go, states[0].go)
+  console.log('resumed original player')
+  await Promise.all(
+    pages.map((p, i) =>
+      p.evaluate((i) => {
+        const start = performance.now()
+        let last = 0,
+          n = 0
+        window.measure = { frames: 0, inputs: 0, elapsed: 0 }
+        function loop() {
+          const screen = document.querySelector('.race-screen')
+          if (!screen) return
+          const v = Number(document.querySelector('.power-num').textContent)
+          const r = Number(screen.dataset.round)
+          if (
+            r &&
+            r !== last &&
+            v >= [88, 74, 94][i] &&
+            !document.querySelector('.stop-button').disabled
+          ) {
+            last = r
+            window.dispatchEvent(
+              new KeyboardEvent('keydown', { code: 'Space', bubbles: true }),
+            )
+            n++
+          }
+          window.measure.frames++
+          window.measure.inputs = n
+          window.measure.elapsed = performance.now() - start
+          requestAnimationFrame(loop)
+        }
+        requestAnimationFrame(loop)
+      }, i),
+    ),
+  )
+  await a.waitForTimeout(4200)
+  await a.locator('.net-quality').click()
+  await shot(a, 'network')
+  const net = await a.locator('.net-debug').innerText()
+  console.log(net)
+  await Promise.all(
+    pages.map((p) => p.locator('.standings tbody').waitFor({ timeout: 80000 })),
+  )
+  const standings = await Promise.all(
+    pages.map((p) => p.locator('tbody').innerText()),
+  )
+  assert.equal(new Set(standings).size, 1)
+  assert.equal(await a.locator('tbody tr').count(), 5)
+  assert.equal(
+    (await a.locator('tbody tr').first().locator('td').nth(3).innerText()) ===
+      'DNF',
+    false,
+  )
+  await shot(a, 'results')
+  const perf = await Promise.all(
+    pages.map((p) =>
+      p.evaluate(() => ({
+        ...window.measure,
+        fps: (1000 * window.measure.frames) / window.measure.elapsed,
+      })),
+    ),
+  )
+  console.log('common result', standings[0], perf)
+  await btn(a, 'REMATCH').click()
+  await Promise.all([b, c].map((p) => p.locator('.ready-btn').click()))
+  await a.locator('.pit-actions .primary').click()
+  await Promise.all(pages.map((p) => p.waitForSelector('.stop-button:enabled')))
+  assert.notEqual((await read(a)).go, states[0].go)
+  await a.keyboard.press('Space')
+  await a.getByText('LOCKED', { exact: true }).waitFor()
+  for (const p of pages) {
+    await p.getByLabel('Exit race').click()
+    await p.locator('.menu-screen').waitFor()
+  }
+  assert.equal(errors.length, 0)
+  assert.ok(
+    wires.length >= 3 && (!live || wires.every((w) => w.startsWith('wss:'))),
+  )
+  await writeFile(
+    dir + '/qa.json',
+    JSON.stringify(
+      { wires, net, perf, results: standings[0], errors },
+      null,
+      2,
+    ),
+  )
+  console.log('rematch and cleanup passed')
+} catch (e) {
+  for (const [i, p] of pages.entries()) {
+    console.log(
+      i,
+      (
+        await p
+          .locator('body')
+          .innerText()
+          .catch(() => '')
+      ).slice(-340),
+    )
+    await shot(p, 'failure' + i).catch(() => {})
+  }
+  throw e
+} finally {
+  await browser.close()
+}

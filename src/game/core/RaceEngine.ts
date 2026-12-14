@@ -45,8 +45,15 @@ export function comboName(e: RaceEntrant) {
             ? 'DOUBLE BOOST'
             : ''
 }
-export type GridSlot=Pick<RaceEntrant,'id'|'name'|'color'|'vehicleId'|'human'>
-export interface OnlineGrid {slots:GridSlot[]; ms:readonly number[]; grace:number}
+export type GridSlot = Pick<
+  RaceEntrant,
+  'id' | 'name' | 'color' | 'vehicleId' | 'human'
+>
+export interface OnlineGrid {
+  slots: GridSlot[]
+  ms: readonly number[]
+  grace: number
+}
 export class RaceEngine {
   readonly settings: RaceSettings
   readonly entrants: RaceEntrant[]
@@ -55,6 +62,7 @@ export class RaceEngine {
   readonly totalRaceDistance: number
   phase: RacePhase = 'COUNTDOWN'
   round = 0
+  showNames = false
   countdown = 3
   winnerIds: string[] = []
   finished = false
@@ -82,7 +90,7 @@ export class RaceEngine {
     settings: RaceSettings,
     levels: UpgradeLevels,
     now = performance.now(),
-    readonly online?:OnlineGrid,
+    readonly online?: OnlineGrid,
   ) {
     this.settings = {
       ...settings,
@@ -147,12 +155,16 @@ export class RaceEngine {
       },
     )
     // Everyone starts level online. A car choice has no effect on the clock or grid.
-    if(online){
-      this.settings.equalPerformance=true
-      let bot=0
-      this.entrants.forEach((e,i)=>{
-        Object.assign(e,online.slots[i],{totalDistance:0,visualDistance:0,anchor:0})
-        if(!e.human)e.personality=BOT_PERSONALITIES[bot++%4]
+    if (online) {
+      this.settings.equalPerformance = true
+      let bot = 0
+      this.entrants.forEach((e, i) => {
+        Object.assign(e, online.slots[i], {
+          totalDistance: 0,
+          visualDistance: 0,
+          anchor: 0,
+        })
+        if (!e.human) e.personality = BOT_PERSONALITIES[bot++ % 4]
       })
     }
     this.rankingIds = this.entrants.map((e) => e.id)
@@ -172,7 +184,8 @@ export class RaceEngine {
   get ranking() {
     return [...this.entrants].sort(
       (a, b) =>
-        Number(!!a.dnf)-Number(!!b.dnf)|| (a.finishAt ?? Infinity) - (b.finishAt ?? Infinity) ||
+        Number(!!a.dnf) - Number(!!b.dnf) ||
+        (a.finishAt ?? Infinity) - (b.finishAt ?? Infinity) ||
         b.totalDistance - a.totalDistance,
     )
   }
@@ -244,7 +257,9 @@ export class RaceEngine {
     }
     // Short shared guard also leaves room for queued input timestamps on slower devices.
     this.resolveAt =
-      at + Math.max(...this.entrants.map((e) => e.window[101])) + (this.online?.grace??120)
+      at +
+      Math.max(...this.entrants.map((e) => e.window[101])) +
+      (this.online?.grace ?? 120)
   }
   private lock(e: RaceEntrant, ms: number) {
     const rawValue = valueAt(e.window, ms),
@@ -270,7 +285,7 @@ export class RaceEngine {
   }
   private resolve() {
     for (const e of this.entrants) {
-      if(this.online&&(e.dnf||e.finished))continue
+      if (this.online && (e.dnf || e.finished)) continue
       const r = e.lastResult!,
         v = r.overloaded ? 0 : r.value,
         s = e.stats
@@ -302,7 +317,11 @@ export class RaceEngine {
   private move(at: number) {
     let s = (at - this.roundStart) / 1000
     for (const e of this.entrants) {
-      if (e.dnf || e.finishAt != null || distance(e, s) < this.totalRaceDistance)
+      if (
+        e.dnf ||
+        e.finishAt != null ||
+        distance(e, s) < this.totalRaceDistance
+      )
         continue
       let lo = 0,
         hi = s
@@ -314,13 +333,14 @@ export class RaceEngine {
       e.finishAt = this.roundStart + hi * 1000
       this.firstFinish = Math.min(this.firstFinish, e.finishAt)
     }
-    this.now = this.online?at:Math.min(at, this.firstFinish + PHOTO_MS)
+    this.now = this.online ? at : Math.min(at, this.firstFinish + PHOTO_MS)
     s = (this.now - this.roundStart) / 1000
     for (const e of this.entrants) {
-      if(this.online&&(e.dnf||e.finishAt!=null)){
-        e.finished=e.finishAt!=null
-        if(e.finished)e.totalDistance=e.visualDistance=this.totalRaceDistance
-        e.currentSpeed=e.boostEnergy=e.acceleration=e.overloadPenalty=0
+      if (this.online && (e.dnf || e.finishAt != null)) {
+        e.finished = e.finishAt != null
+        if (e.finished)
+          e.totalDistance = e.visualDistance = this.totalRaceDistance
+        e.currentSpeed = e.boostEnergy = e.acceleration = e.overloadPenalty = 0
         continue
       }
       if (e.finishAt != null && e.finishAt > this.now) e.finishAt = undefined
@@ -339,8 +359,9 @@ export class RaceEngine {
     const rank = this.ranking,
       ids = rank.map((e) => e.id),
       old = this.rankingIds
-    if(this.online){
-      for(const [i,e] of rank.entries())if(!e.dnf)e.stats.overtakes+=Math.max(0,old.indexOf(e.id)-i)
+    if (this.online) {
+      for (const [i, e] of rank.entries())
+        if (!e.dnf) e.stats.overtakes += Math.max(0, old.indexOf(e.id) - i)
     }
     const gain = old.indexOf('player') - ids.indexOf('player')
     if (gain !== 0) this.changes++
@@ -354,7 +375,11 @@ export class RaceEngine {
       if (ids[0] === 'player') this.leaderAt = this.now
     }
     this.rankingIds = ids
-    if (this.online ? this.entrants.every(e=>e.finished||e.dnf):this.now >= this.firstFinish + PHOTO_MS) {
+    if (
+      this.online
+        ? this.entrants.every((e) => e.finished || e.dnf)
+        : this.now >= this.firstFinish + PHOTO_MS
+    ) {
       for (const e of this.entrants)
         e.boostMeters += Math.max(0, e.pulse) * fraction(s / e.boostDuration)
       this.gap = (rank[1].finishAt ?? Infinity) - this.firstFinish
@@ -389,11 +414,22 @@ export class RaceEngine {
     }
   }
   // Online automatic misses remain provisional until the shared resolution boundary.
-  acceptInput(id:string,round:number,at:number){
-    const e=this.entrants.find(x=>x.id===id)
-    if(!this.online||!e?.human||e.finished||e.dnf||!round||this.finished||round!==this.round||
-       (e.roundLocked&&!e.lastResult?.overloaded)||at<this.roundStart||at>=this.roundStart+e.window[101])return
-    this.lock(e,at-this.roundStart)
+  acceptInput(id: string, round: number, at: number) {
+    const e = this.entrants.find((x) => x.id === id)
+    if (
+      !this.online ||
+      !e?.human ||
+      e.finished ||
+      e.dnf ||
+      !round ||
+      this.finished ||
+      round !== this.round ||
+      (e.roundLocked && !e.lastResult?.overloaded) ||
+      at < this.roundStart ||
+      at >= this.roundStart + e.window[101]
+    )
+      return
+    this.lock(e, at - this.roundStart)
     e.inputs++
     return e.lastResult
   }

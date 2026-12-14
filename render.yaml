@@ -6,6 +6,18 @@ services:
     region: frankfurt
     buildCommand: npm ci --include=dev && npm run build:server
     startCommand: npm start
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
+        - src/game/core/**
+        - src/game/timing/**
+        - src/config/**
+        - src/economy/**
+        - src/types/**
+        - package*.json
+        - tsconfig.app.json
+        - render.yaml
     healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
