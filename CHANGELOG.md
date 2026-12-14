@@ -1,0 +1,33 @@
+# Changelog
+
+## 1.2.0 — Friends on Track · 2026-12-15
+
+- Özel odalar, davet bağlantısı, katılımcı listesi, 3D ön izleme, araç görünümü seçimi ve hazır kontrolü eklendi.
+- Sunucu otoriteli gerçek zamanlı yarışlar, ortak saat, gecikme doğrulaması, ara kare hesaplama ve isteğe bağlı Friendly sayacı eklendi.
+- Host devri, 30 saniyelik yeniden bağlanma süresi, kesin sonuç tablosu, foto finiş ve rövanş eklendi.
+- Online yarışta eşit performans zorunlu. Yerel garaj, kariyer ve ödül kaydı korunuyor.
+- Neon City'de pistin önünü kapatan yapıların yüksekliği ve konumu ayarlandı.
+- GitHub Pages yayını, Render hizmeti ve bağımsız tarayıcılarla canlı testler eklendi.
+
+## 1.1.0 — Full Throttle · 2026-12-14
+
+- Araçlar aktif sayaç ve kilit süresince ilerliyor. Ortak çözüm, yumuşak hız eğrisi, kesirli finiş ve 180 ms foto finiş eklendi.
+- Dört sayaç hızı, önceden duyurulan ritim değişimleri, isteğe bağlı Turbo Round, artan boost getirisi ve geçici Overload cezası eklendi.
+- Botlar her pencerenin başında bağımsız karar veriyor. Garaj geliştirmeleri yeni modele uyarlandı. Eski profil anahtarı korundu.
+- Üç pistin çevresi, araç modelleri, tekerlekler, egzoz izleri, kamera, yarış göstergeleri ve seri bildirimleri yenilendi.
+- Ses sistemi altı kanal, araçlara özgü motorlar, olaya bağlı efektler ve yedi müzik durumu ile değiştirildi. Yazı tipleri yerel pakete taşındı.
+- İzole deney profili, ses laboratuvarı, yarış ölçümleri, ekran görüntüsü ve performans betikleri eklendi.
+
+## 1.0.0 — 2026-12-09
+
+- Tam 3D ana menü, garaj, üç pist ve altı prosedürel araç eklendi.
+- Monotonik saat tabanlı 1–100 timing sistemi, geçerli 100 penceresi ve OVERLOAD uygulandı.
+- Akıcı sonuç kilidi → araç hareketi → yeni tur döngüsü ve adil bitiş kesişimi tamamlandı.
+- Dört bot kişiliği, dört zorluk, seed tabanlı planlama ve 2–10 yarışçı desteği eklendi.
+- Quick Race, Career ve Practice akışları tamamlandı.
+- Ekonomi, araç satın alma, dört geliştirme kategorisi ve tekrar ödül koruması eklendi.
+- Dinamik kamera, minimap, canlı sıralama, güç bölgeleri ve mobil HUD eklendi.
+- Prosedürel müzik/SFX, ses mikseri ve performans kalite seçenekleri eklendi.
+- Sürüm kontrollü ve sanitize edilen localStorage kayıt sistemi eklendi.
+- Unit, integration, seeded simulation ve Playwright E2E testleri eklendi.
+- GitHub Pages üretim iş akışı ve 15 durumluk görsel QA seti eklendi.

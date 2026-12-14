@@ -71,7 +71,7 @@ try {
     }
   }
   await mkdir('docs', { recursive: true })
-  await writeFile('docs/performance-v11.json', JSON.stringify(summary, null, 2))
+  await writeFile('docs/performance-v12.json', JSON.stringify(summary, null, 2))
 } finally {
   server.httpServer.close()
 }
