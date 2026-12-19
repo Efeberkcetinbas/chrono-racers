@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.1 — Production · 2026-12-19
+
+- [Chrono Racers 1.3.1](https://efeberkcetinbas.github.io/chrono-racers/) yayımlandı. Oyun kodu [8a41b00](https://github.com/Efeberkcetinbas/chrono-racers/commit/8a41b0043f40ace8517b30edd89f8e31af91e1f8) ve [Pages dağıtımı](https://github.com/Efeberkcetinbas/chrono-racers/actions/runs/50531329608) doğrulandı.
+- V1.3 özellikleriyle birlikte ilk hızlanma efektlerinin hazırlığı, HUD, parçacık aktarımı, ses tamponları, kamera hesapları ve ağ interpolasyonu için performans düzeltmeleri yayına girdi. [Performans raporu](./PERFORMANCE_REPORT.md) kalan takılmaları ve ölçüm sonuçlarını içeriyor.
+- Render üzerindeki mevcut 1.2.0 protokolü korundu. Üç istemcili canlı yarışta davet, yeniden bağlanma ve rövanş doğrulandı. [Yayın kontrolleri ve geri dönüş noktası](./DEVELOPMENT_STATUS.md) kaydedildi.
+
 ## 1.3.0 — Motorsport Polish · geliştirme dalı
 
 - Üç pistte kıvrılan yol kenarları düzeltildi. Kesintisiz asfalt, çizgiler, renkli kerbler, tema dokuları ve pist çevresi yenilendi.

@@ -1,3 +1,21 @@
+# Chrono Racers 1.3.1 — Canlı sürüm
+
+19 Aralık 2026 · [Oyunu aç](https://efeberkcetinbas.github.io/chrono-racers/) · [Oyun kodu 8a41b00](https://github.com/Efeberkcetinbas/chrono-racers/commit/8a41b0043f40ace8517b30edd89f8e31af91e1f8) · [GitHub Actions 50531329608](https://github.com/Efeberkcetinbas/chrono-racers/actions/runs/50531329608)
+
+`feature/v1.3-motorsport-polish` dalı `main` ile fast-forward olarak birleştirildi. V1.2 için [geri dönüş etiketi](https://github.com/Efeberkcetinbas/chrono-racers/tree/rollback/v1.2-before-v1.3.1) `rollback/v1.2-before-v1.3.1` doğrudan `d8fcb91` sürümünü gösteriyor. Yayın öncesinde sunucuda açık oda ve bağlantı yoktu.
+
+- **Dağıtım** — Yerel tip denetimi, 35/35 mantık ve entegrasyon testi, 9/9 tarayıcı testi, istemci ve sunucu üretim paketleri ve varlık denetimi geçti. Pages build ve deploy işleri başarılı oldu. Başlık ve menü seri adı olarak V1.3 gösteriyor. Paket sürümü 1.3.1. Canlı HTML ile Pages ayarlarıyla üretilen yerel HTML eşleşti. İki CSS ve beş JavaScript dosyasının SHA-256 özetleri de eşleşti.
+- **Sunucu** — [Render sağlık kontrolü](https://chrono-racers-friends.onrender.com/health) başarılı. Mevcut `d8fcb91` dağıtımı ve `1.2.0` protokolü ile uyumluluk doğrulandı. Sunucu çalışma kodu değişmediği için elle dağıtım veya yeniden başlatma gerekmedi. Plan, sunucu ayarları, oyun ve ağ adresleri korundu.
+- **Canlı multiplayer** — Üç ayrı Chrome bağlamında iki masaüstü ve bir yatay Pixel 5 emülasyonu ile Neon City'de üç pilot ve iki bot yarıştı. Oyun tarafından oluşturulan davet adresi, oda kodu, WSS, aynı başlangıç zamanı ve sayaç profili, Space ve dokunmatik STOP, bağlantı kesilmesi, aynı kimlikle dönüş, ortak beş araçlık sonuç, rövanş ve çıkış doğrulandı. Ağ ekranındaki örnekte RTT 60,3 ms, jitter 1,2 ms, kayıp 0/239. Çıkıştan sonra açık oda ve bağlantı kalmadı.
+- **Canlı tek oyunculu** — Quick Race, duraklatma, devam etme, garajda altı araç ve kariyerde Sunset Warm-Up sınandı. Ayrı bir test profilinde 15 girişle biten iki turluk yarışı, bir sonraki ligin açılmasını ve kaydın yeniden yüklemeden sonra korunmasını doğruladık. Motorsport Lab'da üç pistin güncel geometrileri, hareket, yön değişimi ve parçacıklar gözlendi. Ayrıca önizleme kullanmadan bir Lab yarışında ENGINE FAILURE, PERFECT SHIFT ve bir sollama kaydedildi.
+- **Sınırlar** — Mobil doğrulama emülatörde yapıldı. İlk yarış ve geri sayım takılmaları sürebiliyor. %1 Low 60 FPS hedefi karşılanmadı. [Ölçümler ve bilinen sınırlamalar](./PERFORMANCE_REPORT.md) önceki performans çalışmasına ait. Yayın sırasında oyun koduna, yarış dengesine veya kalite ayarlarına müdahale edilmedi.
+
+Kritik yayın hatası saptanmadı. Geri dönüş gerekirse oyun değişiklikleri `main` üzerinde yeni bir geri alma commit'iyle geri çevrilebilir. Yayın kaydı ve etiketler korunur. V1.2'nin Pages çalışması [49395756877](https://github.com/Efeberkcetinbas/chrono-racers/actions/runs/49395756877).
+
+---
+
+## Yayın öncesi geliştirme kayıtları
+
 # Chrono Racers 1.3.1 — Performans düzeltmesi
 
 19 Aralık 2026 · `feature/v1.3-motorsport-polish` · Başlangıç `2e5c959` · Yerel üretim paketi
