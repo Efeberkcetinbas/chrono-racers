@@ -1,13 +1,15 @@
+import { Particles } from './Particles'
+import type { Director, CarFX } from '../../game/juice/Director'
 import { OrbitControls } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
-import { VehicleModel } from './VehicleModel'
+import { VehicleModel, RaceWheels } from './VehicleModel'
 import { Circuit } from './Circuit'
 import { sample } from '../../game/racing/tracks'
-import { tuning } from '../../config/gameConfig'
+
 import type { RaceEngine } from '../../game/core/RaceEngine'
-import type { RaceEntrant, UserSettings, VehicleId } from '../../types/game'
+import type { UserSettings, VehicleId } from '../../types/game'
 const pi = Math.PI
 function NameTag({ e, name }: { e: RaceEngine; name: string }) {
   const sprite = useRef<T.Sprite>(null)
@@ -37,124 +39,108 @@ function NameTag({ e, name }: { e: RaceEngine; name: string }) {
     </sprite>
   )
 }
-function Driver({
-  e,
-  d,
-  s,
-}: {
-  e: RaceEngine
-  d: RaceEntrant
-  s: UserSettings
-}) {
-  const root = useRef<T.Group>(null),
-    marker = useRef<T.Group>(null),
-    jets = useRef<T.Mesh>(null),
-    dust = useRef<T.InstancedMesh>(null)
-  const scratch = useMemo(() => new T.Vector3(), []),
-    dummy = useMemo(() => new T.Object3D(), [])
-  const count = d === e.player ? tuning.particles : 3
-  useFrame(({ camera }) => {
-    const g = root.current!,
-      t = d.visualDistance / e.trackLength,
+// Reserve extra width before cars meet, then ease back to the racing line.
+// All cars in a packed group get their full slot even across the lap seam.
+function Formation({ fx, s }: { fx: Director; s: UserSettings }) {
+  const scratch = useMemo(() => new T.Vector3(), [])
+  useFrame(({ camera }, dt) => {
+    const e = fx.e,
       id = e.settings.trackId
-    // Reserved lateral channels fan out in traffic. A clear stretch allows a return to the racing line.
-    let near = 1000
-    for (const b of e.entrants)
-      if (d !== b) {
+    for (const c of fx.cars) {
+      const d = c.driver,
+        t =
+          (fx.pack ? e.player.visualDistance : d.visualDistance) / e.trackLength
+      let near = fx.pack ? 0 : Infinity
+      for (const other of fx.cars) {
+        if (other === c || other.driver.dnf) continue
         const delta =
-          Math.abs(d.visualDistance - b.visualDistance) % e.trackLength
+          Math.abs(d.visualDistance - other.driver.visualDistance) %
+          e.trackLength
         near = Math.min(near, delta, e.trackLength - delta)
       }
-    const lane =
-      d.lane * (1 - 0.74 * T.MathUtils.smoothstep(near, 6, 30)) +
-      0.18 * Math.sin(t * pi * 6)
-    const a = sample(id, t, lane, g.position),
-      b = sample(id, t + 0.012, lane, scratch)
-    g.visible =
-      !d.dnf &&
-      (g.position.distanceToSquared(camera.position) < 2304 ||
-        d === e.player ||
-        e.finished)
-    if (!g.visible) return
-    g.position.y = 0.11
-    g.rotation.y = a
-    g.userData.turn = Math.sin(b - a)
-    const win = e.finished && e.winnerIds.includes(d.id)
-    marker.current!.visible = e.finished ? win : d === e.player
-    marker.current!.position.y = 1.36 + 0.056 * Math.sin(e.time * 6)
-    const strong = d.currentSpeed > d.baseSpeed + 8,
-      perfect = d.applied?.label === 'PERFECT',
-      bad = d.overloadPenalty > 0.01,
-      fx = s.speedEffects && !s.reducedMotion
-    const j = jets.current!
-    j.visible = fx && strong
-    j.scale.z = 0.43 + (d.currentSpeed - d.baseSpeed) * 0.055
-    j.position.z = -0.61 - j.scale.z / 2
-    ;(j.material as T.MeshBasicMaterial).color.set(
-      perfect ? '#ffcc43' : '#20eaff',
-    )
-    const m = dust.current!,
-      burst = strong && perfect
-    m.visible =
-      fx &&
-      !!count &&
-      (burst ||
-        bad ||
-        Math.abs(g.userData.turn) > 0.42 ||
-        (id === 'desert-canyon' && d.currentSpeed > 0))
-    if (!m.visible) return
-    ;(m.material as T.MeshBasicMaterial).color.set(
-      burst
-        ? '#fff3ab'
-        : bad
-          ? '#884d50'
-          : id === 'desert-canyon'
-            ? '#f4c485'
-            : '#d8e4e7',
-    )
-    for (let i = 0; i < count; i++) {
-      const u = (i / count + e.time * (burst ? 2.4 : 1.5)) % 1
-      dummy.position.set(
-        (i % 2 ? 1 : -1) * (0.23 + u * (burst ? 1.3 : 0.31)),
-        0.19 + u * (bad ? 1.3 : 0.51),
-        -0.56 - u * (burst ? 3.1 : 1.6),
+      const clear = T.MathUtils.smoothstep(near, 14, 46)
+      const target =
+        d.lane * 1.07 * (1 - 0.8 * clear) + clear * 0.86 * Math.sin(t * pi * 6)
+      const ease = 1 - Math.exp(-dt * 6)
+      c.lane = T.MathUtils.lerp(c.lane, target, ease)
+      // Never shrink the reserved corridor faster than the gap allows.
+      const margin = clear * 4.5
+      c.lane = T.MathUtils.clamp(
+        c.lane,
+        d.lane * 1.07 - margin,
+        d.lane * 1.07 + margin,
       )
-      dummy.scale.setScalar((1 - u) * (burst ? 0.085 : bad ? 0.3 : 0.145))
-      dummy.updateMatrix()
-      m.setMatrixAt(i, dummy.matrix)
+      const a = sample(id, t, c.lane, c.pos),
+        b = sample(id, t + 0.009, c.lane, scratch)
+      c.visible =
+        !d.dnf &&
+        (c.pos.distanceToSquared(camera.position) < 2304 ||
+          d === e.player ||
+          e.finished)
+      c.turn = T.MathUtils.lerp(c.turn, Math.sin(b - a), ease)
+      c.kerb =
+        T.MathUtils.smoothstep(Math.abs(c.lane), 3.69, 3.85) *
+        Math.min(1, d.currentSpeed / 12)
+      const transfer = T.MathUtils.smoothstep(d.currentSpeed, 18, 38)
+      c.drift = s.reducedMotion
+        ? 0
+        : T.MathUtils.clamp(
+            c.turn * transfer * (0.5 + clear * 0.2),
+            -0.11,
+            0.11,
+          ) *
+          (0.28 + 0.72 * clear)
+      const delta = a - c.yaw
+      c.yaw +=
+        Math.atan2(Math.sin(delta), Math.cos(delta)) *
+        (Math.abs(delta) > 1 || !e.round ? 1 : 1 - Math.exp(-dt * 38))
+      c.pos.y = 0.044
     }
-    m.instanceMatrix.needsUpdate = true
-  })
+  }, -2)
+  return null
+}
+function Driver({ fx, c, s }: { fx: Director; c: CarFX; s: UserSettings }) {
+  const e = fx.e,
+    d = c.driver
+  const root = useRef<T.Group>(null),
+    marker = useRef<T.Group>(null)
+  useFrame(() => {
+    const g = root.current!
+    g.visible = c.visible
+    if (!g.visible) return
+    g.position.copy(c.pos)
+    g.rotation.y = c.yaw + c.drift
+    marker.current!.visible = e.finished
+      ? e.winnerIds.includes(d.id)
+      : d === e.player
+    marker.current!.position.y = 1.36 + 0.042 * Math.sin(e.time * 6)
+  }, -1)
   return (
     <group ref={root}>
       {e.online && d.human && <NameTag e={e} name={d.name} />}
-      <VehicleModel id={d.vehicleId} color={d.color} scale={0.592} driver={d} />
+      <VehicleModel
+        id={d.vehicleId}
+        color={d.color}
+        scale={0.592}
+        driver={d}
+        car={c}
+        fx={fx}
+        reduced={s.reducedMotion}
+      />
       <group ref={marker}>
         <mesh rotation={[pi, 0, 0]}>
-          <coneGeometry args={[0.3, 0.4, 4]} />
+          <coneGeometry args={[0.24, 0.34, 4]} />
           <meshBasicMaterial color="#ffe245" depthTest={false} />
         </mesh>
-        <mesh position={[0, -1.2, 0]} rotation={[-pi / 2, 0, 0]}>
-          <ringGeometry args={[0.71, 0.764, 32]} />
+        <mesh position={[0, -1.23, 0]} rotation={[-pi / 2, 0, 0]}>
+          <ringGeometry args={[0.73, 0.77, 40]} />
           <meshBasicMaterial color="#ffdc38" />
         </mesh>
       </group>
-      <mesh ref={jets} position={[0, 0.18, -1]}>
-        <boxGeometry args={[0.25, 0.082, 1]} />
-        <meshBasicMaterial transparent opacity={0.74} />
-      </mesh>
-      <instancedMesh
-        ref={dust}
-        args={[undefined, undefined, count]}
-        frustumCulled={false}
-      >
-        <icosahedronGeometry />
-        <meshBasicMaterial transparent depthWrite={false} opacity={0.72} />
-      </instancedMesh>
     </group>
   )
 }
-function Rig({ e, s }: { e: RaceEngine; s: UserSettings }) {
+function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
   const { camera, setDpr, size } = useThree(),
     cam = camera as T.PerspectiveCamera
   const v = useMemo(
@@ -184,12 +170,28 @@ function Rig({ e, s }: { e: RaceEngine; s: UserSettings }) {
     const d = e.finished ? e.ranking[0] : e.player,
       id = e.settings.trackId,
       t = d.visualDistance / e.trackLength
-    const a = sample(id, t, d.lane * 0.65, v.p)
+    sample(id, t, e.finished ? d.lane : fx.player.lane, v.p)
     sample(id, t + 0.018, 0, v.ahead)
+    const age = fx.now - fx.player.at
+    const envelope = (t: number, ms: number) =>
+      Number.isFinite(t) && t >= 0 ? Math.max(0, 1 - t / ms) : 0
+    const motion = s.reducedMotion ? 0 : fx.intensity
     const pulse =
-      !s.reducedMotion && d.applied?.label === 'PERFECT'
-        ? Math.max(0, 1 - e.elapsed / 150)
-        : 0
+      motion *
+      Math.max(
+        envelope(age, 570) * Math.max(0, fx.player.power),
+        envelope(fx.now - fx.pulse, 600),
+      )
+    const fail = fx.player.power < 0 ? motion * envelope(age, 670) : 0
+    const pass = motion * envelope(fx.now - fx.pass, 610)
+    const wide = motion * envelope(fx.now - fx.battle, 2350)
+    const beat =
+      motion * envelope(fx.now - Math.max(fx.leader, fx.combo, fx.final), 750)
+    const info = gl.info
+    fx.stats.draws = info.render.calls
+    fx.stats.geometries = info.memory.geometries
+    fx.stats.textures = info.memory.textures
+    fx.stats.frame = info.render.frame
     const factor =
       e.finished && !s.reducedMotion
         ? 0.63
@@ -203,25 +205,30 @@ function Rig({ e, s }: { e: RaceEngine; s: UserSettings }) {
     v.p.lerp(v.ahead, e.finished ? 0 : 0.46)
     v.p.y = -0.66
     v.pos
-      .set(8.3, tuning.height, 10.3)
+      .set(8.3 + pass * 0.63, fx.height, 10.3)
       .multiplyScalar(zoom * (1 + energy * 0.06))
       .add(v.p)
-    if (pulse && s.cameraShake)
-      v.pos.x += Math.sin(e.elapsed * 0.14) * pulse * 0.133
-    if (!s.reducedMotion && e.now - e.passAt < 400)
-      v.pos.z += Math.cos(a) * 0.21
     const k = v.init
       ? 1 - Math.exp(-Math.min(dt, 0.16) * (e.finished ? 3 : 7))
       : 1
     cam.position.lerp(v.pos, k)
     v.aim.lerp(v.p, k)
     cam.lookAt(v.aim)
+    if (s.cameraShake && (pulse || fail)) {
+      cam.rotateZ(Math.sin(fx.now * 0.08) * (0.006 * pulse + 0.009 * fail))
+      cam.rotateX(Math.sin(fx.now * 0.119) * (0.004 * pulse + 0.003 * fail))
+    }
     v.init = true
     cam.fov = T.MathUtils.lerp(
       cam.fov,
-      tuning.fov +
+      fx.fov +
         (s.fovEffects && !s.reducedMotion
-          ? energy * 5 + pulse * 6 + (e.lap === e.settings.laps ? 1 : 0)
+          ? energy * 5 +
+            pulse * 10 +
+            wide * 5 +
+            pass * 3 +
+            beat * 1.5 +
+            (e.lap === e.settings.laps ? 1 : 0)
           : 0),
       k,
     )
@@ -263,7 +270,9 @@ export function RaceCanvas({
   e,
   s,
   ready,
+  fx,
 }: {
+  fx: Director
   e: RaceEngine
   s: UserSettings
   ready?: () => void
@@ -272,17 +281,20 @@ export function RaceCanvas({
     <Canvas
       dpr={resolution(s)}
       gl={{
-        antialias: s.quality === 'HIGH' || s.quality === 'ULTRA',
+        antialias: s.quality !== 'LOW',
         powerPreference: 'high-performance',
       }}
       camera={{ near: 0.12, far: 100, position: [8, 14, 10] }}
     >
       {ready && <SceneReady ready={ready} />}
-      <Rig e={e} s={s} />
+      <Formation fx={fx} s={s} />
+      <Rig e={e} s={s} fx={fx} />
       <Circuit e={e} quality={s.quality} />
-      {e.entrants.map((d) => (
-        <Driver key={d.id} e={e} d={d} s={s} />
+      {fx.cars.map((c) => (
+        <Driver key={c.driver.id} fx={fx} c={c} s={s} />
       ))}
+      <RaceWheels fx={fx} reduced={s.reducedMotion} />
+      <Particles fx={fx} s={s} />
     </Canvas>
   )
 }

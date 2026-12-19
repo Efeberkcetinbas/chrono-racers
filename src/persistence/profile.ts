@@ -27,6 +27,8 @@ export function defaultProfile(): PlayerProfile {
       adaptiveQuality: true,
       cameraMode: 'RACE',
       cameraShake: true,
+      screenFlash: true,
+      intensity: 1,
       fps: false,
       ...mix,
       reducedMotion: false,
@@ -79,7 +81,14 @@ export function sanitizeProfile(input: unknown): PlayerProfile {
     ) as unknown as PlayerProfile['upgrades'],
     career: { ...base.career, ...(data.career ?? {}) },
     stats: { ...base.stats, ...(data.stats ?? {}) },
-    settings: { ...base.settings, ...(data.settings ?? {}) },
+    settings: {
+      ...base.settings,
+      ...(data.settings ?? {}),
+      intensity: Number.isFinite(data.settings?.intensity)
+        ? Math.min(1.5, Math.max(0, data.settings!.intensity))
+        : 1,
+      screenFlash: data.settings?.screenFlash !== false,
+    },
     rewardedRaceIds: Array.isArray(data.rewardedRaceIds)
       ? data.rewardedRaceIds.filter((x) => typeof x === 'string').slice(-40)
       : [],

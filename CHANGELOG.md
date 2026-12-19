@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.3.0 — Motorsport Polish · geliştirme dalı
+
+- Üç pistte kıvrılan yol kenarları düzeltildi. Kesintisiz asfalt, çizgiler, renkli kerbler, tema dokuları ve pist çevresi yenilendi.
+- Perfect, Insane, Overload, toparlanma, geçiş, yakın mücadele, lider, seri ve son tur için ses, HUD, kamera ve parçacıklar tek gözlemciden besleniyor.
+- Altı aracın sürüş animasyonu ve sentezlenmiş motorları yenilendi. Tekerlekler ve efektler toplu çiziliyor. Ses kanalları ve ses kapatma davranışı korunuyor.
+- Ekran parlaması ve efekt yoğunluğu ayarları, izole Motorsport Lab ve tekrarlanabilir görüntü ve stres testleri eklendi.
+- Ortak yarış motoru, sayaç pencereleri, ağ protokolü, sunucu, ekonomi ve yayın yapılandırması değişmedi.
+
 ## 1.2.0 — Friends on Track · 2026-12-15
 
 - Özel odalar, davet bağlantısı, katılımcı listesi, 3D ön izleme, araç görünümü seçimi ve hazır kontrolü eklendi.

@@ -1,5 +1,7 @@
+import { getTrackCurve } from '../../game/racing/tracks'
+import type { Director, CarFX } from '../../game/juice/Director'
 import { useFrame } from '@react-three/fiber'
-import { useRef } from 'react'
+import { useMemo, useRef } from 'react'
 import * as T from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { VEHICLES } from '../../config/gameConfig'
@@ -181,27 +183,50 @@ export function VehicleModel({
   id,
   color,
   driver,
+  fx,
+  car,
+  reduced,
   scale = 1,
 }: {
   id: VehicleId
   color?: string
   driver?: RaceEntrant
+  fx?: Director
+  car?: CarFX
+  reduced?: boolean
   scale?: number
 }) {
-  const hull = useRef<T.Mesh>(null),
-    axles = useRef<T.Group>(null)
-  useFrame(() => {
-    if (!driver) return
-    const a = driver.acceleration,
-      d = driver.visualDistance,
-      turn = axles.current!.parent!.parent!.userData.turn || 0
-    const m = hull.current!
-    m.rotation.set(-a * 0.00165, 0, turn * 0.18)
-    m.position.y = Math.sin(d * 2) * 0.009
-    axles.current!.children.forEach((obj, i) => {
-      obj.rotation.y = i < 2 ? turn * 0.56 : 0
-      obj.children[0].rotation.x = d * 2.9
-    })
+  const hull = useRef<T.Mesh>(null)
+  useFrame((_, dt) => {
+    if (!driver || !fx || !car || !car.visible) return
+    const d = driver.visualDistance,
+      m = hull.current!,
+      turn = car.turn,
+      age = fx.now - car.at
+    const motion = reduced ? 0 : fx.intensity
+    const spring = Number.isFinite(age)
+      ? Math.exp(-age / 215) * Math.max(0, car.power) * motion
+      : 0
+    const fault = car.power < 0 ? motion * Math.max(0, 1 - age / 1070) : 0
+    const shake = fault * Math.sin(fx.now * 0.14)
+    const bump = motion * car.kerb * Math.sin(d * 5.6)
+    const k = 1 - Math.exp(-dt * 14)
+    m.rotation.x = T.MathUtils.lerp(
+      m.rotation.x,
+      -T.MathUtils.clamp(driver.acceleration * 0.0012, -0.065, 0.065) -
+        spring * 0.12,
+      k,
+    )
+    m.rotation.z = T.MathUtils.lerp(
+      m.rotation.z,
+      turn * 0.32 + shake * 0.058 + bump * 0.045,
+      k,
+    )
+    m.position.set(
+      shake * 0.021,
+      Math.sin(d * 2) * 0.008 + bump * 0.023 + 0.012 * shake - 0.037 * spring,
+      0,
+    )
   })
   return (
     <group scale={scale} dispose={null}>
@@ -211,20 +236,22 @@ export function VehicleModel({
         material={paint}
         castShadow
       />
-      <group ref={axles}>
-        {[0, 1, 2, 3].map((i) => (
-          <group
-            key={i}
-            position={[
-              (i % 2 ? 1 : -1) * (id === 'apex' ? 0.5 : 0.484),
-              0.225,
-              i < 2 ? 0.657 : -0.643,
-            ]}
-          >
-            <mesh geometry={wheel} material={paint} castShadow />
-          </group>
-        ))}
-      </group>
+      {!car && (
+        <group>
+          {[0, 1, 2, 3].map((i) => (
+            <group
+              key={i}
+              position={[
+                (i % 2 ? 1 : -1) * (id === 'apex' ? 0.5 : 0.484),
+                0.225,
+                i < 2 ? 0.657 : -0.643,
+              ]}
+            >
+              <mesh geometry={wheel} material={paint} castShadow />
+            </group>
+          ))}
+        </group>
+      )}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         scale={[0.76, 1.24, 1]}
@@ -233,5 +260,66 @@ export function VehicleModel({
         material={shadow}
       />
     </group>
+  )
+}
+// All race wheels share a draw. Local X spin follows travelled world distance,
+// local Y steer is independent of the chassis roll and vertical oscillation.
+export function RaceWheels({
+  fx,
+  reduced,
+}: {
+  fx: Director
+  reduced: boolean
+}) {
+  const length = useMemo(
+    () => getTrackCurve(fx.e.settings.trackId).getLength(),
+    [fx],
+  )
+  const ref = useRef<T.InstancedMesh>(null)
+  const { base, local, matrix } = useMemo(
+    () => ({
+      base: new T.Object3D(),
+      local: new T.Object3D(),
+      matrix: new T.Matrix4(),
+    }),
+    [],
+  )
+  useFrame(() => {
+    const mesh = ref.current!
+    let count = 0
+    for (const c of fx.cars) {
+      if (!c.visible) continue
+      const d = c.driver
+      base.position.copy(c.pos)
+      base.rotation.y = c.yaw + c.drift
+      base.scale.setScalar(0.592)
+      base.updateMatrix()
+      const bump = reduced
+        ? 0
+        : fx.intensity * c.kerb * Math.sin(d.visualDistance * 5.6)
+      const spin =
+        (d.visualDistance * length) / fx.e.trackLength / (0.222 * 0.592)
+      for (let i = 0; i < 4; i++) {
+        local.position.set(
+          (i % 2 ? 1 : -1) * (d.vehicleId === 'apex' ? 0.5 : 0.484),
+          0.225 + Math.max(0, bump * 0.021) * (i % 2 ? 1 : 0.62),
+          i < 2 ? 0.657 : -0.643,
+        )
+        local.rotation.set(
+          spin,
+          i < 2 ? c.turn * 0.69 - c.drift * 0.62 : 0,
+          0,
+          'YXZ',
+        )
+        local.updateMatrix()
+        matrix.multiplyMatrices(base.matrix, local.matrix)
+        mesh.setMatrixAt(count++, matrix)
+      }
+    }
+    mesh.count = count
+    mesh.instanceMatrix.needsUpdate = true
+  })
+  return (
+    <instancedMesh ref={ref} args={[wheel, paint, 40]} frustumCulled={false} />
   )
 }

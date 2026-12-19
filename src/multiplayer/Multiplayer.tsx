@@ -28,7 +28,7 @@ const roomQuery = () =>
   new URLSearchParams(location.search).get('room')?.toUpperCase() ?? ''
 const cars = Object.keys(VEHICLES) as VehicleId[]
 function Course({ id }: { id: TrackId }) {
-  const geo = useMemo(() => buildRoadGeometry(id, 4), [id])
+  const geo = useMemo(() => buildRoadGeometry(id), [id])
   useEffect(() => () => geo.dispose(), [geo])
   const ref = useRef<T.Group>(null)
   useFrame(({ clock }) => {

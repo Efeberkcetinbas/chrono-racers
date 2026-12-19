@@ -1,6 +1,8 @@
-# Chrono Racers 1.2 — Friends on Track
+# Chrono Racers 1.3 — Motorsport Polish
 
-**Same track. Same clock. One winner.**
+**V1.3 geliştirme dalındadır.** Aşağıdaki genel adres son yayımlanan oyuna gider. [Yerel önizleme](http://127.0.0.1:4174/) için `npm run dev:online` çalıştırın.
+
+Üç pistte asfalt, kerb, çizgi ve bariyerler ortak kesitle üretiliyor. 100 geldiğinde altın halka ve mavi egzoz, süre kaçtığında tekleme ve toparlanma görürsünüz. Ortak uygulama anında yeni sayaç açık kalır. Hızlar, STOP, yükseltmeler ve yarış puanları V1.2 ile aynıdır. **Settings** altında Camera Shake, Screen Flash ve Effect Intensity ayrı ayarlanır. Reduced Motion hızlı kamera ve parçacık efektlerini kapatır.
 
 [Oyunu aç](https://efeberkcetinbas.github.io/chrono-racers/) · [Sunucu durumu](https://chrono-racers-friends.onrender.com/health) · [Çok oyunculu testler](./MULTIPLAYER_TEST_REPORT.md)
 
@@ -43,6 +45,10 @@ Windows’ta [MULTIPLAYER_BASLAT.bat](./MULTIPLAYER_BASLAT.bat) ya da ilk kurulu
 
 Yatay mobil görünüm, fare ve klavye desteklenir. Settings altında kamera, hareket azaltma, sarsıntı, hız efektleri, grafik kalitesi, FPS ve altı ses seviyesi bulunur. Ses ilk etkileşimle açılır.
 
+## Motorsport Lab
+
+[Efekt stüdyosunu açın](http://127.0.0.1:4174/?lab&studio). İlk tıklama sesi açar. **All 10** seçiliyken Perfect ve Overload düğmeleri on aracı aynı hizada göstererek tüm efektleri tetikler. Menü başlığı paneli daraltır. Height ve FOV ile kamera ayarlanır. Pist ya da motor seçimi önizlemeyi yeniden başlatır. Ayrı test profili ve çevrim dışı yarış kullanılır. Önizleme ödül veya çevrim içi sonuç üretmez.
+
 ## Laboratuvar ve doğrulama
 
 [Lab bağlantısı](http://127.0.0.1:4174/?lab) ile açıp **Settings** ekranına gidin. Ayrı test profili kullanılır. Değerleri değiştirip **Test Race** ile deneyin. Müzik, efekt ve motorları tek tek çalın. Son 30 yarışın yerel ölçümleri sayfa belleğindedir. Sayfayı yenilemek geçici denge ayarlarını ve ölçümleri sıfırlar. Harici analiz servisi kullanılmaz.
@@ -57,12 +63,12 @@ npm run build
 npm run perf:audit
 npx playwright install chromium webkit
 npm run test:e2e -- --workers=1
-node scripts/measure.mjs
-npm run screenshots
-node scripts/record.mjs
+node scripts/juice.mjs
+node scripts/juice.mjs --gallery
+node scripts/session.mjs
 ```
 
-`npm run test:online` için önce başka terminalde `npm run dev:online` açın. Bu senaryo kurulu Chrome kullanır. Diğer Playwright testleri üretim paketini 4173 portunda açar. Donanım ölçümü kurulu Chrome ve Edge ile 4191 portunda çalışır. Görsel ve video betikleri 4174 portunda çalışan oyunu kullanır. Ölçüm ve kayıtları sırayla çalıştırın.
+`npm run test:online` için önce başka terminalde `npm run dev:online` açın. Bu senaryo kurulu Chrome kullanır. Diğer Playwright testleri üretim paketini 4173 portunda açar. V1.3 ölçümleri ve galeri kurulu Chrome ile 4197 portunda üretim paketini açar ve çıktıları `docs/screenshots/v1.3/` altına yazar. `effects.webm` arayüzlü sessiz kayıttır. `track-audio.webm` pist görüntüsünü ve oyunun ses miksini içerir. `session.mjs` sayaç ve araç hareketini 4192 portunda bir yarış boyunca kontrol eder. Ölçüm ve kayıtları sırayla çalıştırın.
 
 React, TypeScript, Vite, Three.js, React Three Fiber, Drei ve Zustand kullanılır. Yarış mantığı ve arayüz ayrıdır. Görseller, müzik ve sesler yerel olarak üretilir.
 

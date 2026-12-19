@@ -78,6 +78,10 @@ export function Lab() {
   }
   return (
     <section className="lab">
+      <h2>MOTORSPORT LAB</h2>
+      <button onClick={() => location.assign('?lab&studio')}>
+        OPEN EFFECT STUDIO · 10 CARS
+      </button>
       <h2>GAMEPLAY LAB · ISOLATED SAVE</h2>
       <div>
         {(Object.keys(options) as (keyof typeof options)[]).map((k) =>

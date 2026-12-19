@@ -1,4 +1,35 @@
-# Chrono Racers 1.2 — Friends on Track
+# Chrono Racers 1.3 — Motorsport Polish
+
+19 Aralık 2026 · Yerel geliştirme dalı `feature/v1.3-motorsport-polish`
+
+V1.2 başlangıcı `d8fcb91` üzerinde `checkpoint/v1.2-before-1.3` etiketiyle saklandı. Kaynak, medya ve test çıktıları yerelde. Ana dala birleştirme, uzaktaki depoya gönderim, Pages veya Render dağıtımı yapılmadı. Yayın öncesi kontrol sırasında [Pages](https://efeberkcetinbas.github.io/chrono-racers/) HTTP 200 ve V1.2 başlığıyla, [Render sağlık rotası](https://chrono-racers-friends.onrender.com/health) olumlu yanıt verdi. Canlı oda açılmadı. Sunucu planına dokunulmadı. Arşivdeki ücretsiz plan ifadesi önceki dağıtımı anlatır.
+
+## Uygulama
+
+- P0 ve P1 kapsamında kaynak ve raporlar incelendi, geri dönüş etiketi ve dal oluşturuldu. Üç eğrinin iç ve dış kenarları, bariyer zarfı, üçgen yönleri ve UV dikişleri sınandı. [Önce ve sonra ölçümleri](./PERFORMANCE_REPORT.md) kaydedildi.
+- P2 ve P3 kapsamında [Director](./src/game/juice/Director.ts) yarış kayıtlarını okuyarak kamera, sürüş animasyonları, parçacıklar, ses ve HUD için zaman bilgisi sağlar. Onaylanmış tur ve artan ağ sıra numarası kullanılır. Devam eden yarışa katılımda ilk durum sessiz alınır. Rakibin önce en az 0,35 m önde, sonra 0,12 m geride olduğu gözlenir. Geçişler 285 ms toplanır. Sabit kanal aralıkları ve görsel öteleme yarış motoruna geri yazılmaz.
+- P4 ve P5 kapsamında düşük, orta ve yüksek devir kayıtları çalışma anında özgün sentezle üretilir. Yakın rakip için bir konumsal motor kanalı, otomatik vites efekti, arıza ve toparlanma eklendi. Ayarlarda yoğunluk, ekran parlaması, kamera sarsıntısı ve azaltılmış hareket bulunur. [Motorsport Lab](http://127.0.0.1:4174/?lab&studio) ödül akışına girmez.
+- P6 kapsamında [ölçümler ve sınırlar](./PERFORMANCE_REPORT.md) belgelendi. 1080p Medium'da üç senaryoda da ortalamalar hedefin üzerinde. En yavaş kareler nedeniyle kararlı 60 FPS için ilave inceleme gerekiyor. Ses çıkışı sayısal olarak sınandı. Öznel ses kalitesi onaylanmadı.
+
+## Doğrulama
+
+| Kontrol | Sonuç |
+|---|---|
+| TypeScript, Vite, sunucu paketi ve boyut denetimi | Geçti. Vite büyük Three.js parçası için uyarı üretti. |
+| Vitest | 10 dosyada 35/35. Görsel gözlemci açık ve kapalı aynı tohumla aynı bitiş, sıralama ve yarış kayıtları. Yinelenen ağ durumu, yeniden katılım, ceza zamanlaması ve geçiş gruplama testleri dahil. |
+| Playwright | 9/9. Masaüstü Chromium, Android görünümü ve yatay WebKit. Kayıt, garaj, ses kanalları, duraklatma, çıkış ve tek tuş kontrolü. |
+| Tarayıcıda tam çevrim dışı yarış | Son koşuda 73,83 saniye, 25 pencere, 9.688 kontrol karesi ve bir geçiş. Göstergede sapma 0, hareket kesintisi 0, ölçüm aralığında React commit sayısı 0. Önceki 10.319 karelik koşuda da sapma görülmedi. |
+| Perfect girişi | Normal yarışta SPACE olayıyla 100, PERFECT SHIFT ve yeni turda etkin STOP aynı tarayıcı koşusunda doğrulandı. |
+| Yerel Socket.IO | Üç Chrome profili ve iki bot. Aynı başlangıç, yeniden bağlanan aynı pilot, aynı beş sonuç satırı, yeni başlangıç zamanıyla rövanş ve çıkış doğrulandı. |
+| Görsel QA | Üç pistin iki kamera yüksekliğinde görüntüleri, efekt kareleri, iki video ve yerel ağ çıktıları kaydedildi. Galeride WebGL shader hatası gözlenmedi. |
+
+Yerel galeri `docs/screenshots/v1.3/index.html` yolundan açılır. 23 PNG ve iki WebM dosyası bu klasördedir ve Git dışında tutulur. `effects.webm` HUD içeren sessiz görüntüdür. `track-audio.webm` yalnızca 3D tuval ve oyunun 12,48 saniyelik stereo ses çıkışını içerir. Mikrofon kullanılmadı. Çözülmüş sesin ilk kanalında örnek tepe 0,148 ve RMS 0,028 ölçüldü.
+
+Sunucu ve paylaşılan yarış kodu korunmuştur. İstemci paket sürümü 1.3.0, bağlantı protokolü 1.2.0 olarak kalır. Yerel üç tarayıcılı koşu, diğer tarayıcı testleriyle eşzamanlı yürütüldüğü için performans karşılaştırmasına katılmadı. Bu koşuda istemci başına 38,1–39,7 FPS ve bir örnekte 278 güncellemede 1 eksik sıra görüldü. Fiziksel cihazlar ve internet üzerinden V1.3 oturumu sınanmadı.
+
+---
+
+## Arşiv · Chrono Racers 1.2 — Friends on Track
 
 15 Aralık 2026 · GitHub Pages ve Render Free
 

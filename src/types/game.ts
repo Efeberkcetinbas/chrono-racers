@@ -120,6 +120,8 @@ export interface UserSettings {
   quality: Quality
   adaptiveQuality: boolean
   cameraMode: CameraMode
+  screenFlash: boolean
+  intensity: number
   cameraShake: boolean
   fps: boolean
   master: number

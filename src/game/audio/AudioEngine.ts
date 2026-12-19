@@ -1,3 +1,4 @@
+import { renderScore } from './score'
 import { mix, VEHICLES } from '../../config/gameConfig'
 import type { VehicleId } from '../../types/game'
 export const musicStates = [
@@ -11,6 +12,12 @@ export const musicStates = [
 ] as const
 export type MusicState = (typeof musicStates)[number]
 const scores = {
+  gear: [96, 61],
+  recovery: [83, 165, 247],
+  battle: [93],
+  leader: [165, 220, 330],
+  tyres: [0],
+  kerb: [64, 70, 63],
   crowd: [0],
   hover: [145],
   click: [168, 106],
@@ -39,108 +46,120 @@ export const effects = Object.keys(scores) as SoundKind[]
 type Bus = keyof typeof mix
 const sr = 22050,
   tau = Math.PI * 2
-const hz = (note: number) => 440 * 2 ** ((note - 69) / 12)
 function sample(ctx: AudioContext, seconds: number) {
   return ctx.createBuffer(1, Math.round(sr * seconds), sr)
 }
-// Original eight-bar syncopated loop. Render once per arrangement, never one oscillator per note.
-function groove(ctx: AudioContext, state: MusicState) {
-  const race = ['RACE', 'HIGH', 'FINAL'].includes(state),
-    hot = state === 'HIGH' || state === 'FINAL',
-    soft = state === 'GARAGE' || state === 'RESULTS'
-  const step = 15 / (race ? 128 : soft ? 94 : 112),
-    buffer = sample(ctx, step * 128),
-    out = buffer.getChannelData(0)
-  const roots =
-    state === 'VICTORY'
-      ? [38, 38, 43, 45, 38, 42, 43, 45]
-      : [35, 31, 38, 33, 35, 31, 38, 33]
-  function note(n: number, f: number, len: number, g: number, kind = 'key') {
-    const start = Math.round(n * step * sr),
-      dur = len * step
-    let noise = 0
-    for (let j = 0; j < dur * sr; j++) {
-      const t = j / sr,
-        u = t / dur,
-        x = t * tau * f
-      const env = Math.min(1, t * 210) * (1 - u) ** 2
-      noise = 0.7 * noise + 0.3 * (2 * Math.random() - 1)
-      const y =
-        kind === 'kick'
-          ? Math.sin(310 * t + 5 * (1 - Math.exp(-52 * t)))
-          : kind === 'hat'
-            ? noise
-            : kind === 'snap'
-              ? noise + 0.19 * Math.sin(x)
-              : kind === 'bass'
-                ? Math.sin(x + 0.42 * Math.sin(x * 2)) + 0.23 * Math.sin(2 * x)
-                : Math.sin(x + 0.23 * Math.sin(x * 3)) + 0.16 * Math.sin(x * 2)
-      out[(start + j) % out.length] += g * env * y
-    }
-  }
-  for (let bar = 0; bar < 8; bar++) {
-    const b = bar * 16,
-      r = roots[bar],
-      third = r === 35 ? 3 : 4
-    for (const n of soft ? [0, 7, 10] : race ? [0, 4, 8, 12] : [0, 6, 8, 11])
-      note(b + n, 50, 1.8, 0.32, 'kick')
-    for (const n of [4, 12]) note(b + n, 176, 1.2, 0.22, 'snap')
-    for (const n of hot ? [1, 2, 3, 6, 7, 9, 10, 11, 14, 15] : [2, 6, 10, 14])
-      note(b + n + 0.085, 0, 0.46, 0.126, 'hat')
-    const bass = soft ? [0, 6, 10] : [0, 3, 6, 8, 11, 14]
-    bass.forEach((n, i) =>
-      note(
-        b + n,
-        hz(r + [0, 12, 7, 0, 12, 7][i]),
-        i % 2 ? 1.5 : 2.95,
-        0.224,
-        'bass',
-      ),
-    )
-    for (const n of [2.12, 7, 10.12, 14])
-      for (const a of [12, 12 + third, 19, 26])
-        note(b + n, hz(r + a), soft ? 4 : 2.2, 0.058)
-    if (!soft && (bar % 2 === 0 || hot || state === 'VICTORY'))
-      [7, 12, 14, 12, 7, 3].forEach((a, i) =>
-        note(
-          b + [0, 3, 5, 8, 11, 14][i],
-          hz(r + 12 + (a === 3 ? third : a)),
-          2.85,
-          0.085,
-        ),
-      )
-    if (state === 'FINAL')
-      for (const n of [1, 5, 9, 13]) note(b + n, hz(r + 7), 1.35, 0.119, 'bass')
-  }
+function track(ctx: AudioContext, samples: Float32Array) {
+  const buffer = sample(ctx, samples.length / sr)
+  buffer.getChannelData(0).set(samples)
   return buffer
 }
-function motor(ctx: AudioContext, id: VehicleId) {
+// Three synchronized stems, each with its own load-dependent intake,
+// exhaust pulses and valve orders. Integer frequencies close at one second.
+const timbres = {
+  rookie: [3, 0.42, 0.16, 0.02],
+  storm: [4, 0.85, 0.31, 0.17],
+  bull: [4, 1, 0.12, 0.06],
+  apex: [5, 0.62, 0.24, 0.32],
+  'phantom-gt': [6, 0.76, 0.2, 0.23],
+  'nova-x': [3, 0.12, 0.09, 0.44],
+}
+function motor(ctx: AudioContext, id: VehicleId, band: number) {
   const buf = sample(ctx, 1),
     a = buf.getChannelData(0),
-    f = Math.round(VEHICLES[id].engineTone * 52)
-  let air = 0
+    f = Math.round(VEHICLES[id].engineTone * 63)
+  const [order, body, air, spool] = timbres[id]
+  let noise = 0,
+    slow = 0
   for (let i = 0; i < a.length; i++) {
-    const t = i / sr,
-      x = tau * f * t
-    air = 0.86 * air + 0.14 * (Math.random() * 2 - 1)
-    const valve =
-      Math.sin(x * 2 + 0.22 * Math.sin(17 * tau * t)) * 0.14 +
-      Math.sin(x * 3) * 0.075
-    const colour = {
-      rookie: Math.sin(5 * x) * 0.052,
-      storm: air * 0.29,
-      bull: Math.sin(x) * 0.105,
-      apex: Math.sin(x * 4) * 0.091,
-      'phantom-gt': air * 0.21 + 0.034 * Math.sin(6 * x),
-      'nova-x': Math.sin(2 * x + 0.6 * Math.sin(x)) * 0.084,
-    }[id]
-    a[i] =
-      (0.21 * Math.sin(x) + valve + colour + air * 0.22) *
-      (0.76 + 0.14 * Math.sin(tau * t * 9) + 0.09 * Math.sin(tau * t * 13))
+    const t = (tau * i) / sr,
+      x = t * f + 0.072 * Math.sin(t * 7) + 0.04 * Math.sin(t * 19)
+    noise += 0.28 * (2 * Math.random() - 1 - noise)
+    slow += 0.075 * (noise - slow)
+    const breath = 0.85 + 0.09 * Math.sin(t * 11) + 0.06 * Math.sin(t * 17)
+    const exhaust = Math.tanh(
+      1.6 * Math.sin(x) + 0.55 * Math.sin(2 * x) + 0.3 * Math.sin(3 * x),
+    )
+    const intake = air * (noise - slow) * (0.55 + 0.45 * Math.cos(2 * x))
+    const valves =
+      Math.sin(order * x + 0.32 * Math.sin(2 * x)) +
+      0.37 * Math.sin((order + 1) * x)
+    const turbo =
+      spool * (0.18 * Math.sin(9 * x + 0.25 * Math.sin(3 * t)) + 0.45 * noise)
+    const core =
+      band === 0
+        ? 0.32 * exhaust * body + 0.18 * Math.sin(x) + 0.06 * valves
+        : band === 1
+          ? 0.21 * body * exhaust +
+            0.16 * Math.sin(2 * x) +
+            0.117 * valves +
+            turbo * 0.26
+          : 0.15 * Math.sin(2 * x) + 0.08 * exhaust + 0.139 * valves + turbo
+    a[i] = breath * (core + intake * (0.5 + 0.24 * band) + slow * body * 0.2)
+  }
+  return buf
+}
+function transient(ctx: AudioContext, kind: SoundKind) {
+  const pass = kind === 'overtake' || kind === 'battle',
+    fail = kind === 'overload',
+    rub = kind === 'tyres',
+    shift = kind === 'gear' || kind === 'kerb'
+  const buf = sample(
+    ctx,
+    shift ? (kind === 'gear' ? 0.12 : 0.26) : fail ? 0.63 : pass ? 0.68 : 0.84,
+  )
+  const data = buf.getChannelData(0)
+  let air = 0,
+    rumble = 0
+  for (let i = 0; i < data.length; i++) {
+    const u = i / data.length,
+      t = i / sr,
+      x = t * tau
+    air += 0.23 * (2 * Math.random() - 1 - air)
+    rumble += 0.06 * (air - rumble)
+    const env = Math.min(1, t * 170) * (1 - u) ** 2
+    const hit = Math.sin(x * (88 - 38 * u))
+    if (pass)
+      data[i] =
+        Math.sin(u * Math.PI) ** 3 *
+        (rumble * 1.2 + 0.32 * air + 0.088 * Math.sin(x * (211 - 72 * u))) *
+        (kind === 'battle' ? 0.6 : 1)
+    else if (rub)
+      data[i] =
+        env * (0.45 * air + 0.091 * Math.sin(x * 612 + 6 * Math.sin(x * 12)))
+    else if (fail || shift) {
+      const chop =
+        0.15 + 0.85 * Math.max(0, Math.cos(x * (shift ? 22 : 10 - 3 * u))) ** 2
+      data[i] =
+        env * chop * (hit * 0.36 + air * 0.72 + 0.11 * Math.sin(x * 173))
+    } else {
+      const hot = kind === 'perfect'
+      const sweep =
+        Math.sin(x * (119 + u * 210)) + 0.45 * Math.sin(x * (243 + u * 390))
+      data[i] =
+        env * (hit * (hot ? 0.45 : 0.19) + rumble * 0.68) +
+        Math.sin(Math.PI * u) ** 2 *
+          (0.135 * sweep + 0.43 * air) *
+          (hot ? 1 : 0.66)
+    }
   }
   return buf
 }
 function cue(ctx: AudioContext, kind: SoundKind) {
+  if (
+    [
+      'gear',
+      'kerb',
+      'tyres',
+      'overload',
+      'battle',
+      'overtake',
+      'perfect',
+      'insane',
+      'recovery',
+    ].includes(kind)
+  )
+    return transient(ctx, kind)
   const notes = scores[kind],
     mech = ['hover', 'click', 'stop', 'overload'].includes(kind),
     burst = ['insane', 'perfect', 'boost', 'overtake', 'finish'].includes(kind)
@@ -180,10 +199,16 @@ class AudioEngine {
   private voices = new Set<AudioBufferSourceNode>()
   private loops = new Map<
     string,
-    { src: AudioBufferSourceNode; g: GainNode; key: string }
+    {
+      src: AudioBufferSourceNode
+      g: GainNode
+      key: string
+      stereo: StereoPannerNode
+    }
   >()
   private last = new Map<string, number>()
   private since = -5
+  private prepared = false
   private paused = false
   analyser?: AnalyserNode
   get activeSources() {
@@ -272,25 +297,84 @@ class AudioEngine {
       0,
       loop && bus === 'music' ? ctx.currentTime % src.buffer.duration : 0,
     )
-    return { src, g, key }
+    return { src, g, key, stereo }
   }
-  private fade(bus: Bus) {
+  private fade(bus: string) {
     const old = this.loops.get(bus)
     if (!old) return
     const t = this.ctx!.currentTime
     old.g.gain.cancelScheduledValues(t)
-    old.g.gain.setTargetAtTime(0, t, 0.08)
-    old.src.stop(t + 0.48)
+    old.g.gain.setTargetAtTime(0, t, bus === 'music' ? 0.06 : 0.017)
+    old.src.stop(t + (bus === 'music' ? 0.34 : 0.092))
     this.loops.delete(bus)
   }
   setMusic(state: MusicState) {
     this.state = state
     if (!this.ctx || this.loops.get('music')?.key === state) return
+    if (state === 'RACE' && !this.prepared && typeof Worker !== 'undefined') {
+      this.prepared = true
+      // Keep score changes off the timing frame. A synchronous fallback is
+      // retained for environments where a worker cannot be started.
+      try {
+        const worker = new Worker(
+          new URL('./score.worker.ts', import.meta.url),
+          { type: 'module' },
+        )
+        worker.onmessage = ({ data }) => {
+          if (!this.cache.has(data.state))
+            this.cache.set(data.state, track(this.ctx!, data.samples))
+        }
+      } catch {
+        /* cache miss is handled by play */
+      }
+    }
     this.fade('music')
     this.since = this.ctx.currentTime
     this.loops.set(
       'music',
-      this.play('music', state, () => groove(this.ctx!, state), true),
+      this.play(
+        'music',
+        state,
+        () => track(this.ctx!, renderScore(state)),
+        true,
+      ),
+    )
+  }
+  private gear = 0
+  private shifted = -2
+  private surge = -2
+  private failure = -2
+  private rivalId?: string
+  nearby(
+    d?: { id: string; vehicleId: VehicleId; currentSpeed: number },
+    distance = 0,
+    pan = 0,
+    closing = 0,
+  ) {
+    const ctx = this.ctx
+    if (!ctx) return
+    const t = ctx.currentTime
+    let voice = this.loops.get('rival')
+    if (!d) {
+      if (voice) voice.g.gain.setTargetAtTime(0, t, 0.12)
+      this.rivalId = undefined
+      return
+    }
+    if (!voice && this.voices.size < 12) {
+      voice = this.play('engine', 'rival', () => motor(ctx, 'storm', 1), true)
+      this.loops.set('rival', voice)
+    }
+    if (!voice) return
+    const k = d.id === this.rivalId ? 0.057 : 0.14
+    this.rivalId = d.id
+    voice.stereo.pan.setTargetAtTime(Math.tanh(pan * 0.64) * 0.78, t, k)
+    voice.g.gain.setTargetAtTime(0.31 / (1 + distance * distance * 0.065), t, k)
+    voice.src.playbackRate.setTargetAtTime(
+      (0.83 + d.currentSpeed * 0.027) *
+        VEHICLES[d.vehicleId].engineTone *
+        (1 + Math.tanh(closing * 0.04) * 0.126),
+      t,
+      k,
     )
   }
   drive(
@@ -308,23 +392,47 @@ class AudioEngine {
       else if (ctx.currentTime - this.since > 4)
         this.setMusic(close ? 'HIGH' : 'RACE')
     }
-    let loop = this.loops.get('engine')
-    if (loop?.key !== id) {
-      this.fade('engine')
-      loop = this.play('engine', id, () => motor(ctx, id), true)
-      this.loops.set('engine', loop)
-    }
     const t = ctx.currentTime
-    loop.src.playbackRate.setTargetAtTime(
-      0.71 + v * 0.041 - penalty * 0.48,
-      t,
-      0.078,
+    const gear = Math.min(6, 1 + Math.floor(Math.max(0, v - 5) / 7))
+    if (this.gear && gear > this.gear && t - this.shifted > 0.23)
+      this.tone('gear')
+    this.gear = gear
+    const shift = Math.exp(-(t - this.shifted) * 12)
+    const surge = Math.exp(-(t - this.surge) * 3)
+    const fault = Math.max(
+      penalty,
+      Math.max(0, 1 - (t - this.failure) * 1.6) * 0.65,
     )
-    loop.g.gain.setTargetAtTime(
-      (0.32 + v * 0.008) * (1 - penalty * (1 + Math.sin(t * 47))),
-      t,
-      0.046,
+    const load = Math.min(1, Math.max(0, v / 43 + 0.23 * surge - 0.62 * fault))
+    const rpm = Math.max(
+      0.52,
+      0.74 +
+        load * 1.19 +
+        Math.max(0, v - 5 - (gear - 1) * 7) * 0.033 -
+        shift * 0.25 -
+        0.33 * fault,
     )
+    for (let band = 0; band < 3; band++) {
+      const name = 'stem' + band,
+        key = name + id
+      let loop = this.loops.get(name)
+      if (loop?.key !== key) {
+        if (this.voices.size >= 13) continue
+        this.fade(name)
+        loop = this.play('engine', key, () => motor(ctx, id, band), true)
+        this.loops.set(name, loop)
+      }
+      const weight = Math.max(0, 1 - Math.abs(2 * load - band))
+      loop.src.playbackRate.setTargetAtTime(rpm, t, shift > 0.3 ? 0.025 : 0.061)
+      loop.g.gain.setTargetAtTime(
+        (0.44 + 0.3 * load) *
+          weight *
+          (1 - 0.36 * shift) *
+          (1 - fault * (0.7 + 0.54 * Math.sin(t * 57))),
+        t,
+        0.034,
+      )
+    }
     if (!this.loops.has('ambience'))
       this.loops.set(
         'ambience',
@@ -347,7 +455,9 @@ class AudioEngine {
     this.loops.get('ambience')!.g.gain.setTargetAtTime(0.08 + v * 0.017, t, 0.2)
   }
   stopDrive() {
-    this.fade('engine')
+    for (const key of ['stem0', 'stem1', 'stem2', 'rival']) this.fade(key)
+    this.gear = 0
+    this.failure = this.shifted = this.surge = -2
     this.fade('ambience')
   }
   pause(on: boolean) {
@@ -363,17 +473,32 @@ class AudioEngine {
       (kind === 'overtake' ? 1.8 : kind === 'hover' ? 0.24 : 0.075)
     )
       return
+    if (
+      t - (this.last.get(kind) ?? -10) <
+      (kind === 'kerb' ? 0.65 : kind === 'tyres' ? 1.3 : 0)
+    )
+      return
     this.last.set(kind, t)
+    if (kind === 'gear') this.shifted = t
+    if (kind === 'perfect' || kind === 'insane' || kind === 'recovery') {
+      this.surge = t
+      this.failure = -2
+    }
+    if (kind === 'overload') {
+      this.failure = t
+      this.surge = -2
+    }
     const ui = ['hover', 'click', 'select', 'buy', 'upgrade', 'coin'].includes(
       kind,
     )
-    const { src, g } = this.play(
+    const { src, g, stereo } = this.play(
       kind === 'crowd' ? 'ambience' : ui ? 'ui' : 'sfx',
       kind,
       () => cue(ctx, kind),
       false,
       kind === 'overtake' ? -0.44 : 0,
     )
+    if (kind === 'overtake') stereo.pan.linearRampToValueAtTime(0.55, t + 0.6)
     src.playbackRate.value = 0.976 + Math.random() * 0.048
     g.gain.value = kind === 'hover' ? 0.18 : 0.85 + Math.random() * 0.11
     if (kind === 'perfect' || kind === 'finish') {

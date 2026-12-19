@@ -13,7 +13,30 @@ export function getTrackCurve(id: TrackId) {
       'catmullrom',
       0.42,
     )
-    curve.arcLengthDivisions = 500
+    // A periodic low-pass on equal-length samples rounds tight control points
+    // without opening the seam. Logical race metres remain in RaceEngine.
+    curve.arcLengthDivisions = 2048
+    let path = curve.getSpacedPoints(128).slice(0, -1)
+    for (
+      let i = 0;
+      i < (id === 'sunset-circuit' ? 8 : id === 'desert-canyon' ? 38 : 30);
+      i++
+    ) {
+      path = path.map((p, k) =>
+        p
+          .clone()
+          .multiplyScalar(0.5)
+          .addScaledVector(path[(k + 127) % 128], 0.25)
+          .addScaledVector(path[(k + 1) % 128], 0.25),
+      )
+      if (i % 4 === 3) {
+        const uniform = new THREE.CatmullRomCurve3(path, true)
+        uniform.arcLengthDivisions = 1024
+        path = uniform.getSpacedPoints(128).slice(0, -1)
+      }
+    }
+    curve = new THREE.CatmullRomCurve3(path, true, 'centripetal')
+    curve.arcLengthDivisions = 4096
     curves.set(id, curve)
   }
   return curve
@@ -29,37 +52,57 @@ export function trackPose(id: TrackId, normalized: number, lane = 0) {
   return { point, tangent, right, angle: Math.atan2(tangent.x, tangent.z) }
 }
 
-export function buildRoadGeometry(id: TrackId, width = 7, segments = 320) {
-  const curve = getTrackCurve(id),
-    positions: number[] = [],
-    uvs: number[] = [],
+// The asphalt, markings, runoff and raised rails share one cross-section.
+export const section = [
+  [-5.38, 0.04],
+  [-5.38, 0.49],
+  [-5.15, 0.49],
+  [-5.15, 0.04],
+  [-4.5, 0.04],
+  [-4.04, 0.04],
+  [0, 0.04],
+  [4.04, 0.04],
+  [4.5, 0.04],
+  [5.15, 0.04],
+  [5.15, 0.49],
+  [5.38, 0.49],
+  [5.38, 0.04],
+]
+export function buildRoadGeometry(id: TrackId) {
+  const positions: number[] = [],
+    uv: number[] = [],
     indices: number[] = []
-  for (let i = 0; i <= segments; i++) {
-    const t = i / segments,
-      p = curve.getPointAt(t),
-      tan = curve.getTangentAt(t).normalize(),
-      right = new THREE.Vector3(-tan.z, 0, tan.x)
-    const left = p.clone().addScaledVector(right, -width / 2),
-      r = p.clone().addScaledVector(right, width / 2)
-    positions.push(left.x, 0.04, left.z, r.x, 0.04, r.z)
-    uvs.push(0, t * 28, 1, t * 28)
-    if (i < segments) {
-      const a = i * 2,
-        b = a + 1,
-        c = a + 2,
-        d = a + 3
-      indices.push(a, b, c, c, b, d)
+  const repeats = 32,
+    steps = 24,
+    n = steps * repeats
+  for (let tile = 0; tile < repeats; tile++)
+    for (let row = 0; row <= steps; row++) {
+      const i = tile * steps + row
+      const { point, right } = trackPose(id, i / n)
+      const v = ((tile ? 1 : 0) + row / steps) / 2
+      section.forEach(([x, h], j) => {
+        positions.push(point.x + right.x * x, h, point.z + right.z * x)
+        // 12 m-wide artwork. Use a separate section of the atlas for the starting grid.
+        uv.push(
+          [
+            0, 0.03, 0.05, 0.07, 0.125, 0.163333, 0.5, 0.836667, 0.875, 0.93,
+            0.95, 0.97, 1,
+          ][j],
+          v,
+        )
+        if (row < steps && j < section.length - 1) {
+          const a = (i + tile) * section.length + j,
+            b = a + section.length
+          indices.push(a, a + 1, b, b, a + 1, b + 1)
+        }
+      })
     }
-  }
-  const geometry = new THREE.BufferGeometry()
-  geometry.setAttribute(
-    'position',
-    new THREE.Float32BufferAttribute(positions, 3),
-  )
-  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
-  geometry.setIndex(indices)
-  geometry.computeVertexNormals()
-  return geometry
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(indices)
+  g.computeVertexNormals()
+  return g
 }
 
 export function trackPolyline(id: TrackId) {

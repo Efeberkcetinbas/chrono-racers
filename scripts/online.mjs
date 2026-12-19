@@ -3,7 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const url = process.env.GAME_URL || 'http://127.0.0.1:4174/'
 const live = url.startsWith('https:')
-const dir = 'docs/multiplayer/' + (live ? 'live' : 'local')
+const dir =
+  process.env.QA_DIR || 'docs/multiplayer/' + (live ? 'live' : 'local')
 await mkdir(dir, { recursive: true })
 const browser = await chromium.launch({
   channel: 'chrome',

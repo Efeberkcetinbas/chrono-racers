@@ -1,6 +1,8 @@
+import { Director, studio } from '../game/juice/Director'
+import { Studio, studioSettings } from './Studio'
 import { useState, useEffect, useRef } from 'react'
 import { Vector3 } from 'three'
-import { TRACKS, lab, tuning } from '../config/gameConfig'
+import { TRACKS, lab } from '../config/gameConfig'
 import { RaceEngine, comboName } from '../game/core/RaceEngine'
 import { history, report } from '../game/core/telemetry'
 import { sample, trackPolyline } from '../game/racing/tracks'
@@ -10,6 +12,7 @@ import { RaceCanvas } from './scene/RaceWorld'
 declare global {
   interface Window {
     labRace?: RaceEngine
+    motorsportLab?: Director
   }
 }
 import type { OnlineView } from '../multiplayer/OnlineView'
@@ -25,16 +28,23 @@ export function Race({
   showResults?: () => void
 } = {}) {
   const { raceSettings: offline, profile, finishRace, setView } = useGameStore()
-  const cfg = net?.settings ?? offline
+  const demo = studio && !net
+  const cfg = net?.settings ?? (demo ? studioSettings(offline) : offline)
   const s = profile.settings
   const [names, setNames] = useState(false)
   function exitRace() {
-    if (leave) leave()
+    if (demo) location.assign('?lab')
+    else if (leave) leave()
     else setView('menu')
   }
   const [e] = useState(
     () => net ?? new RaceEngine(cfg, profile.upgrades[cfg.vehicleId]),
   )
+  const [fx] = useState(() => {
+    const f = new Director(e, (k) => audio.tone(k))
+    f.intensity = s.intensity
+    return f
+  })
   const root = useRef<HTMLElement>(null)
   const press = (timestamp: number) => {
     if (net && !root.current!.querySelector<HTMLElement>('.pause')!.hidden)
@@ -58,16 +68,22 @@ export function Race({
       e.phase !== 'PAUSED'
   }
   useEffect(() => {
-    if (lab && !net) window.labRace = e
+    if (lab && !net) {
+      window.labRace = e
+      window.motorsportLab = fx
+    }
     const el = root.current!,
-      q = (name: string) => el.querySelector<HTMLElement>('.' + name)!
-    const cache = new Map<string, HTMLElement>()
-    function write(key: string, value: string | number) {
-      let node = cache.get(key)
+      cache = new Map<string, HTMLElement>()
+    function q(name: string) {
+      let node = cache.get(name)
       if (!node) {
-        node = q(key)
-        cache.set(key, node)
+        node = el.querySelector<HTMLElement>('.' + name)!
+        cache.set(name, node)
       }
+      return node
+    }
+    function write(key: string, value: string | number) {
+      const node = q(key)
       if (node.textContent !== String(value)) node.textContent = String(value)
     }
     const rows = Array.from(el.querySelectorAll<HTMLElement>('.runner')),
@@ -83,9 +99,8 @@ export function Race({
       frames = 0,
       total = 0,
       peak = 0,
-      round = 0,
-      lastPass = -Infinity,
-      lap = 0,
+      lastGroup = '',
+      lastBurst = -Infinity,
       lights = 4
     audio.setMusic('RACE')
     const tick = (now: number) => {
@@ -115,44 +130,44 @@ export function Race({
         audio.tone(lights ? 'countdown' : 'go')
         write('lights', lights || 'GO!')
       }
-      q('countdown').hidden = e.round > 0 && e.time > 0.35
-      if ((net?.confirmedRound ?? e.round) !== round) {
-        round = net?.confirmedRound ?? e.round
-        if (r && (!net || (!p.finished && e.elapsed < 1000))) {
-          audio.tone(
-            r.overloaded
-              ? 'overload'
-              : r.value === 100
-                ? 'perfect'
-                : r.value >= 95
-                  ? 'insane'
-                  : r.value >= 85
-                    ? 'boost'
-                    : r.value >= 70
-                      ? 'great'
-                      : r.value >= 40
-                        ? 'good'
-                        : 'weak',
+      const hideLights = e.round > 0 && e.time > 0.35
+      if (q('countdown').hidden !== hideLights)
+        q('countdown').hidden = hideLights
+      fx.update(rank, net)
+      fx.stats.voices = audio.activeSources
+      const alert = fx.now < fx.groupUntil ? fx.group : ''
+      if (alert !== lastGroup) {
+        lastGroup = alert
+        if (alert && !s.reducedMotion)
+          q('event-tag').animate(
+            [
+              { opacity: 0.2, translate: '0 -12px' },
+              { opacity: 1, translate: '0 0' },
+            ],
+            { duration: 180 },
           )
-          if (comboName(p) && p.combo <= 5) audio.tone('combo')
+      }
+      if (fx.player.at !== lastBurst) {
+        lastBurst = fx.player.at
+        if (
+          s.screenFlash &&
+          !s.reducedMotion &&
+          Math.abs(fx.player.power) > 0.65
+        ) {
+          const flash = q('flash')
+          flash.style.color =
+            fx.player.power < 0
+              ? '#ff4112'
+              : fx.player.power === 1
+                ? '#ffdb52'
+                : '#53d9ff'
+          flash.animate([{ opacity: 0.51 * fx.intensity }, { opacity: 0 }], {
+            duration: 280,
+          })
         }
       }
-      if (e.passAt !== lastPass) {
-        lastPass = e.passAt
-        audio.tone('overtake')
-      }
-      if (e.round && lap !== e.lap) {
-        lap = e.lap
-        if (final) audio.tone('final')
-      }
-      const alert =
-        e.now - e.leaderAt < 960
-          ? net
-            ? 'NEW LEADER · ' + net.leaderName
-            : 'OVERTAKE  /  NEW LEADER'
-          : e.now - e.passAt < 930
-            ? 'OVERTAKE'
-            : ''
+      el.classList.toggle('last-lap', fx.now - fx.final < 2500)
+      q('power-num').classList.toggle('hundred', v === 100 && (!net || locked))
       write('position-num', pos)
       write(
         'lap-num',
@@ -207,7 +222,8 @@ export function Race({
                 : '#44edaa',
       )
       bar.style.setProperty('--pct', 100 * e.progress + '%')
-      stop.disabled = e.phase !== 'TIMING_ACTIVE'
+      const disabled = e.phase !== 'TIMING_ACTIVE'
+      if (stop.disabled !== disabled) stop.disabled = disabled
       if (net) {
         stop.classList.toggle('waiting', net.pending)
         write('net-quality', net.quality())
@@ -216,64 +232,86 @@ export function Race({
         el.dataset.go = String(e.go)
         el.dataset.profile = e.profile
       }
-      const showLock = !net && locked && e.now - e.lockedAt < 390
-      const showBoost =
+      const special = fx.now < fx.bannerUntil && fx.banner
+      const call =
+        !demo &&
         r &&
-        (!net || !p.finished) &&
-        age < 850 &&
-        (!net || net.confirmedRound === e.round)
-      const call = showLock ? p.lastResult : showBoost ? r : null
+        fx.now - fx.player.at < 675 &&
+        (!net || net.confirmedRound === e.round) &&
+        age < 675 &&
+        !p.finished
+          ? r
+          : null
       const pop = q('result-pop')
-      pop.hidden = !call
-      if (call) {
-        pop.className = 'result-pop ' + call.label.toLowerCase()
-        write(
-          'call-title',
-          call.label === 'PERFECT'
-            ? 'PERFECT SHIFT'
-            : call.label === 'INSANE'
-              ? 'INSANE BOOST'
-              : call.label,
-        )
+      if (pop.hidden !== (!special && !call)) pop.hidden = !special && !call
+      if (special || call) {
+        const failure = special === 'ENGINE FAILURE',
+          perfect = special === 'PERFECT SHIFT'
+        const style =
+          'result-pop ' +
+          (failure
+            ? 'overload'
+            : perfect
+              ? 'perfect'
+              : special
+                ? 'insane'
+                : 'normal')
+        if (pop.className !== style) pop.className = style
+        write('call-title', special || call?.label || '')
         write(
           'call-gain',
-          call.overloaded
-            ? '−' +
-                Math.round(call.penalty * 100) +
-                '%  /  ' +
-                tuning.penaltySeconds +
-                ' S'
-            : Math.round(call.points) +
-                ' PTS   /   +' +
-                (showLock ? call.totalDistance : p.pulse).toFixed(1) +
-                ' M',
+          failure
+            ? 'OVERLOAD'
+            : perfect
+              ? '100  /  MAXIMUM BOOST'
+              : special && demo
+                ? '98  /  TURBO'
+                : call
+                  ? Math.round(call.points) +
+                    ' PTS   /   +' +
+                    p.pulse.toFixed(1) +
+                    ' M'
+                  : 'BOOST',
         )
       }
+      if (demo) write('streak', fx.now - fx.combo < 950 ? '×3  COMBO' : '')
       el.classList.toggle(
         'rush',
-        s.speedEffects && !s.reducedMotion && speed > 27,
+        s.speedEffects &&
+          !s.reducedMotion &&
+          fx.intensity > 0 &&
+          (speed > 27 ||
+            (fx.now - fx.player.at < 560 && fx.player.power === 1)),
       )
       if (now - last >= 66 || e.finished || last < 0) {
         last = now
         write('velocity', Math.round(speed * 3.6))
         write(
           'engine-status',
-          p.overloadPenalty > 0.01
-            ? 'MISFIRE'
-            : p.boostEnergy > 0.01
-              ? 'BOOST ACTIVE'
-              : e.round
-                ? 'CRUISE'
-                : 'GRID',
+          demo
+            ? fx.now - fx.player.at < 1050
+              ? fx.player.power < 0
+                ? 'MISFIRE'
+                : 'BOOST ACTIVE'
+              : 'LAB RUN'
+            : p.overloadPenalty > 0.01
+              ? 'MISFIRE'
+              : p.boostEnergy > 0.01
+                ? 'BOOST ACTIVE'
+                : e.round
+                  ? 'CRUISE'
+                  : 'GRID',
         )
         if (s.fps) write('metric', fps + ' FPS')
         write(
           'gain',
-          r
-            ? r.overloaded
-              ? 'OVERLOAD'
-              : r.points.toFixed(0) + ' PTS   +' + p.pulse.toFixed(1) + ' M'
-            : '',
+          demo
+            ? 'EFFECT PREVIEW'
+            : r
+              ? r.overloaded
+                ? 'OVERLOAD'
+                : r.points.toFixed(0) + ' PTS   +' + p.pulse.toFixed(1) + ' M'
+              : '',
         )
         q('race-fill').style.width =
           (100 * p.totalDistance) / e.totalRaceDistance + '%'
@@ -321,15 +359,40 @@ export function Race({
           dots[i].setAttribute('cx', String(26 + vec.x / 1.5))
           dots[i].setAttribute('cy', String(24 + vec.z / 1.5))
         })
+        const player = fx.player
+        let rival,
+          nearest = 12
+        for (const other of fx.cars) {
+          if (other === player || other.driver.dnf || other.driver.finished)
+            continue
+          const distance = Math.hypot(
+            other.driver.totalDistance - p.totalDistance,
+            other.lane - player.lane,
+          )
+          if (distance < nearest) {
+            nearest = distance
+            rival = other
+          }
+        }
+        if (e.round > 1 && rival) {
+          const d = rival.driver
+          audio.nearby(
+            d,
+            nearest,
+            rival.lane - player.lane,
+            (speed - d.currentSpeed) *
+              Math.sign(d.totalDistance - p.totalDistance),
+          )
+        } else audio.nearby()
+        if (player.kerb > 0.4 && speed > 8) audio.tone('kerb')
+        if (Math.abs(player.drift) > 0.047) audio.tone('tyres')
+        const preview = demo && fx.now - player.at < 1250
         audio.drive(
           p.vehicleId,
-          speed,
-          p.overloadPenalty,
-          e.round > 1 &&
-            rank.some(
-              (b) => b !== p && Math.abs(b.totalDistance - p.totalDistance) < 4,
-            ),
-          final && !!e.round,
+          preview ? Math.max(5, 17 + player.power * 23) : speed,
+          demo ? 0 : p.overloadPenalty,
+          e.round > 1 && nearest < 4,
+          (final && !!e.round) || (demo && fx.now - fx.final < 5000),
         )
       }
       if (e.finished) {
@@ -338,7 +401,7 @@ export function Race({
         audio.tone('finish')
         audio.tone('crowd')
         audio.setMusic(won ? 'VICTORY' : 'RESULTS')
-        if (!net) history.unshift(report(e, fps, peak))
+        if (!net && !demo) history.unshift(report(e, fps, peak))
         history.splice(30)
         q('flag').hidden = false
         write(
@@ -359,7 +422,12 @@ export function Race({
             (e.photo ? '  /  ' + e.gap.toFixed(2) + ' ms' : ''),
         )
         timer = window.setTimeout(
-          () => (net ? showResults?.() : finishRace(e.raceId, rank, e.time)),
+          () =>
+            demo
+              ? location.reload()
+              : net
+                ? showResults?.()
+                : finishRace(e.raceId, rank, e.time),
           1850,
         )
         return
@@ -387,7 +455,10 @@ export function Race({
       document.removeEventListener('visibilitychange', hidden)
       audio.stopDrive()
       audio.pause(false)
-      if (lab) delete window.labRace
+      if (lab) {
+        delete window.labRace
+        delete window.motorsportLab
+      }
     }
   }, [e])
   return (
@@ -400,9 +471,11 @@ export function Race({
       }
     >
       <div className="race-canvas">
-        <RaceCanvas e={e} s={s} ready={ready} />
+        <RaceCanvas fx={fx} e={e} s={s} ready={ready} />
       </div>
       <div className="wind-lines" />
+      <div className="flash" />
+      {demo && <Studio fx={fx} />}
       <header className="ribbon">
         <b className="position-num">1</b>
         <span>/{e.entrants.length}</span>

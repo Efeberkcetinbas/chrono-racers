@@ -1,3 +1,4 @@
+import { studio } from './game/juice/Director'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import {
   lab,
@@ -154,8 +155,8 @@ function Menu() {
         </p>
       </section>
       <div className="menu-badge">
-        <b>V1.2</b>
-        <span>FRIENDS ON TRACK</span>
+        <b>V1.3</b>
+        <span>MOTORSPORT POLISH</span>
       </div>
     </main>
   )
@@ -563,6 +564,24 @@ function Settings() {
             onChange={(v) => update({ cameraShake: v })}
           />
           <ToggleRow
+            label="SCREEN FLASH"
+            value={settings.screenFlash}
+            onChange={(v) => update({ screenFlash: v })}
+          />
+          <label className="slider">
+            <span>
+              EFFECT INTENSITY <b>{Math.round(settings.intensity * 100)}%</b>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={1.5}
+              step={0.1}
+              value={settings.intensity}
+              onChange={(ev) => update({ intensity: +ev.target.value })}
+            />
+          </label>
+          <ToggleRow
             label="DYNAMIC FOV"
             value={settings.fovEffects}
             onChange={(v) => update({ fovEffects: v })}
@@ -834,7 +853,7 @@ function Results() {
 }
 
 export default function App() {
-  const view = useGameStore((s) => s.view),
+  const view = useGameStore((s) => (studio ? 'race' : s.view)),
     settings = useGameStore((s) => s.profile.settings)
   useEffect(() => {
     audio.configure(settings)
@@ -845,7 +864,9 @@ export default function App() {
   const unlock = () => {
     audio
       .unlock()
-      .then(() => audio.configure(settings))
+      .then(() => {
+        if (!studio) audio.configure(settings)
+      })
       .catch(() => {})
   }
   return (

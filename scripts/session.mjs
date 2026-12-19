@@ -102,7 +102,7 @@ try {
   })
   console.log({ data, visible, errors })
   await writeFile(
-    'docs/session-v12.json',
+    process.env.SESSION_OUT || 'docs/session-v13.json',
     JSON.stringify({ data, visible, errors }, null, 2),
   )
   assert.equal(data.drift + data.stops, 0)

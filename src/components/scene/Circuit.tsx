@@ -1,3 +1,4 @@
+import { asphalt } from './Asphalt'
 import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as T from 'three'
@@ -14,7 +15,6 @@ const shapes = {
   box: new T.BoxGeometry(),
   rock: new T.DodecahedronGeometry(0.62),
   cone: new T.CylinderGeometry(0.13, 0.56, 1, 7),
-  tyre: new T.CylinderGeometry(0.5, 0.5, 1, 10),
 }
 const matte = new T.MeshLambertMaterial({ flatShading: true })
 function Batch({
@@ -34,7 +34,7 @@ function Batch({
     const m = ref.current!
     rows.forEach(([x, y, z, w, h, l, a, c], i) => {
       dummy.position.set(x, y, z)
-      dummy.rotation.set(0, a + (wave ? 0.19 * Math.sin(t * 4 + i) : 0), 0)
+      dummy.rotation.set(0, a + (wave ? 0.36 * Math.sin(t * 6 + i) : 0), 0)
       dummy.scale.set(w, h, l)
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
@@ -60,12 +60,10 @@ function Batch({
 }
 function dressing(id: TrackId, q: Quality) {
   const night = id === 'neon-city',
-    sand = id === 'desert-canyon',
-    length = getTrackCurve(id).getLength()
+    sand = id === 'desert-canyon'
   const boxes: Piece[] = [],
     trees: Piece[] = [],
     rocks: Piece[] = [],
-    tyres: Piece[] = [],
     flags: Piece[] = []
   const white = '#fff7e7',
     red = night ? '#fa3999' : '#ff3c36',
@@ -84,47 +82,10 @@ function dressing(id: TrackId, q: Quality) {
     const { point, angle } = trackPose(id, t, lane)
     list.push([point.x, y, point.z, w, h, l, angle + rot, c])
   }
+  const occupied: T.Vector3[] = []
   const path = getTrackCurve(id).getSpacedPoints(300)
   for (let i = 0; i < 240; i++) {
     const t = i / 240
-    for (const sign of [-1, 1]) {
-      piece(
-        t,
-        sign * 4.31,
-        i % 2 ? 0.071 : 0.068,
-        0.46,
-        0.075,
-        length / 230,
-        i % 2 ? red : cool,
-      )
-      piece(t, sign * 3.99, 0.057, 0.083, 0.022, length / 228, white)
-      piece(
-        t,
-        sign * 5.25,
-        i % 8 < 4 ? 0.22 : 0.224,
-        0.23,
-        0.46,
-        length / 218,
-        i % 8 < 4 ? '#23344b' : cool,
-      )
-      if (i % 6 === 0) piece(t, sign * 5.25, 0.54, 0.24, 0.23, 0.2, red)
-    }
-    if (i % 3 === 0) piece(t, 0, 0.059, 0.075, 0.016, 0.98, '#a4adac')
-    if (i % 18 === 0)
-      for (const sign of [-1, 1])
-        piece(
-          t + 0.006,
-          sign * 0.26,
-          0.066,
-          0.13,
-          0.023,
-          0.75,
-          white,
-          boxes,
-          sign * 0.76,
-        )
-    if (i % 2 === 0 && !sand && !night)
-      piece(t, 4.91, 0.22, 0.56, 0.44, 0.56, i % 4 ? red : '#1c2c3d', tyres)
     if (i % 5 === 0) {
       piece(t, -5.5, 1.17, 0.069, 2.36, 0.069, white)
       piece(
@@ -138,51 +99,77 @@ function dressing(id: TrackId, q: Quality) {
         flags,
       )
     }
-    if (i % 4 === 0) {
-      const lane = (night ? 9 : 7.6) + ((i * 7) % 11) * 0.53,
-        s = 1 + (i % 7) * 0.23
-      const point = trackPose(id, t, lane).point
-      const clearance = Math.min(...path.map((p) => p.distanceTo(point)))
-      if (clearance < (sand ? 8 : 6.3)) continue
-      if (night) {
-        const h = Math.min(s * 2.45, (clearance - 5) * 0.74)
-        piece(t, lane, h / 2, 1.8, h, 2.4, '#344679')
-        const neon = i % 12 ? '#37efff' : '#ff76bd'
-        piece(t, lane, h, 1.85, 0.14, 2.45, neon)
-        piece(t, lane, h + 0.16, 1.62, 0.24, 2.19, '#24355d')
-        piece(t, lane, h + 0.36, 0.9, 0.22, 0.77, '#536798')
-        for (const side of [-1, 1]) {
-          piece(t, lane + side * 0.85, h / 2, 0.12, h, 2.44, neon)
-        }
-        for (let j = 1; j < h; j += 0.76)
-          piece(
-            t,
-            lane - 0.92,
-            j,
-            0.06,
-            0.17,
-            1.97,
-            j % 3 < 1 ? '#ff5fbd' : '#35c8ff',
-          )
-        piece(t, 4.65, 0.062, 0.14, 0.025, 1.4, i % 8 ? red : cool)
-      } else if (sand) {
-        for (let j = 0; j < 3; j++)
+    if (i % 4 === 0)
+      for (const bank of [1, -1]) {
+        const lane = bank * ((bank === 1 ? 9.4 : 12.4) + ((i * 7) % 11) * 0.55),
+          s = 1 + (i % 7) * 0.23
+        const point = trackPose(id, t, lane).point
+        const clearance = Math.min(...path.map((p) => p.distanceTo(point)))
+        if (
+          clearance < 9 ||
+          occupied.some((o) => o.distanceToSquared(point) < (sand ? 15 : 6.6))
+        )
+          continue
+        occupied.push(point)
+        const roof = (clearance - 6.3) * 0.43
+        if (night) {
+          const h = Math.min(s * 2.45, roof)
+          piece(t, lane, h / 2, 1.8, h, 2.4, '#344679')
+          const neon = i % 12 ? '#37efff' : '#ff76bd'
+          piece(t, lane, h, 1.85, 0.14, 2.45, neon)
+          piece(t, lane, h + 0.16, 1.62, 0.24, 2.19, '#24355d')
+          piece(t, lane, h + 0.36, 0.9, 0.22, 0.77, '#536798')
+          for (const side of [-1, 1]) {
+            piece(t, lane + side * 0.85, h / 2, 0.12, h, 2.44, neon)
+          }
+          for (let j = 1; j < h; j += 0.76)
+            piece(
+              t,
+              lane - 0.92,
+              j,
+              0.06,
+              0.17,
+              1.97,
+              j % 3 < 1 ? '#ff5fbd' : '#35c8ff',
+            )
+        } else if (sand) {
+          const rise = Math.min(s, roof / 2.35)
+          for (let j = 0; j < 3; j++)
+            piece(
+              t,
+              lane,
+              j * rise * 0.74,
+              s * (2.3 - j * 0.48),
+              rise * 1.24,
+              s * 1.8,
+              ['#ab4426', '#d56838', '#fb9951'][j],
+              rocks,
+            )
+        } else {
+          const rise = Math.min(1, roof / 3.4)
+          piece(t, lane, rise, 0.23, rise * 2, 0.23, '#875332')
           piece(
             t,
             lane,
-            j * s * 0.74,
-            s * (2.3 - j * 0.48),
-            s * 1.24,
-            s * 1.8,
-            ['#ab4426', '#d56838', '#fb9951'][j],
-            rocks,
+            rise * 1.7,
+            s,
+            2.25 * rise,
+            s,
+            i % 8 ? '#188254' : '#278f45',
+            trees,
           )
-      } else {
-        piece(t, lane, 1, 0.23, 2, 0.23, '#875332')
-        piece(t, lane, 1.7, s, 2.25, s, i % 8 ? '#188254' : '#278f45', trees)
-        piece(t, lane, 2.55, s * 0.72, 1.68, s * 0.72, '#52b94f', trees)
+          piece(
+            t,
+            lane,
+            2.55 * rise,
+            s * 0.72,
+            1.68 * rise,
+            s * 0.72,
+            '#52b94f',
+            trees,
+          )
+        }
       }
-    }
   }
   for (let i = 0; i < (q === 'LOW' ? 35 : 112); i++) {
     const a = i * 2.4,
@@ -216,36 +203,131 @@ function dressing(id: TrackId, q: Quality) {
         night ? '#263e69' : '#c95838',
       ])
   }
-  for (let i = 0; i < 20; i++)
-    for (let j = 0; j < 3; j++)
-      piece(
-        (j * 0.38) / length,
-        i * 0.4 - 3.8,
-        0.083,
-        0.403,
-        0.036,
-        0.385,
-        (j + i) % 2 ? white : '#161923',
-      )
   for (const t of [0.025, 0.28, 0.54, 0.78]) {
+    const base = trackPose(id, t, -6.5)
+    if (
+      path.some(
+        (p) =>
+          Math.abs(p.clone().sub(base.point).dot(base.tangent)) < 4.6 &&
+          Math.abs(p.clone().sub(base.point).dot(base.right) + 1) < 6.3,
+      )
+    )
+      continue
+    function stand(
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      l: number,
+      color: string,
+    ) {
+      const p = base.point
+        .clone()
+        .addScaledVector(base.tangent, z)
+        .addScaledVector(base.right, -x)
+      boxes.push([p.x, y, p.z, w, h, l, base.angle, color])
+    }
     for (let j = 0; j < 4; j++) {
-      piece(t, -6.5 - j * 0.68, 0.28 + j * 0.39, 0.8, 0.55, 7.8, '#42526b')
-      for (let k = 0; k < 18; k++)
-        piece(
-          t + ((k - 9) * 0.4) / length,
-          -6.5 - j * 0.68,
-          0.81 + j * 0.4,
-          0.34,
-          0.58,
-          0.3,
+      const x = j * 0.68
+      stand(x, 0.28 + j * 0.19, 0, 0.69, 0.56 + j * 0.38, 7.8, '#35486a')
+      for (let k = 0; k < 18; k++) {
+        const y = 0.78 + j * 0.38,
+          z = (k - 8.5) * 0.41
+        stand(
+          x,
+          y,
+          z,
+          0.29,
+          0.45,
+          0.29,
           [red, white, '#217ed0', '#ffb630', '#18375c'][(k * 7 + j * 3) % 5],
         )
+        stand(
+          x,
+          y + 0.31,
+          z,
+          0.21,
+          0.21,
+          0.2,
+          ['#e09f76', '#99604e', '#ffcc90'][(k + j) % 3],
+        )
+      }
     }
-    piece(t, -8.2, 3.35, 4.1, 0.19, 8.2, red)
-    for (const d of [-3.6, 3.6])
-      piece(t + d / length, -9, 1.62, 0.12, 3.35, 0.12, white)
+    stand(1.74, 3.35, 0, 3.64, 0.19, 8.2, red)
+    stand(0.02, 3.27, 0, 0.18, 0.18, 8.22, cool)
+    for (const z of [-3.6, 3.6]) stand(2.24, 1.62, z, 0.12, 3.35, 0.12, white)
   }
-  return { boxes, trees, tyres, rocks, flags }
+  for (const side of [-1, 1]) {
+    piece(0, side * 4.72, 1.45, 0.46, 2.9, 0.65, '#1e2c45')
+    for (let j = 0; j < 4; j++)
+      piece(0, side * 4.72, j * 0.5 + 0.3, 0.49, 0.11, 0.68, cool)
+    piece(0, side * 2.25, 3.52, 4.55, 0.09, 0.28, red)
+  }
+  return { boxes, trees, rocks, flags }
+}
+// Baked contact shadows and theme-specific terrain stay on a single ground plane.
+function landscape(id: TrackId, data: ReturnType<typeof dressing>) {
+  const c = document.createElement('canvas')
+  c.width = c.height = 1536
+  const g = c.getContext('2d')!,
+    night = id === 'neon-city',
+    sand = id === 'desert-canyon'
+  g.fillStyle = night ? '#121c38' : sand ? '#e9a95e' : '#72b958'
+  g.fillRect(0, 0, c.width, c.height)
+  g.translate(768, 768)
+  g.scale(12, 12)
+  let seed = 17
+  const rand = () =>
+    (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
+  if (night) {
+    g.fillStyle = '#5a7bbc35'
+    for (let k = -64; k < 64; k += 2) {
+      g.fillRect(k, -64, 0.04, 128)
+      g.fillRect(-64, k, 128, 0.04)
+    }
+  } else if (!sand) {
+    g.save()
+    g.rotate(0.32)
+    g.fillStyle = '#22553918'
+    for (let k = -90; k < 90; k += 4) g.fillRect(k, -90, 2, 180)
+    g.restore()
+  }
+  for (let i = 0; i < 4700; i++) {
+    g.fillStyle = sand
+      ? i % 2
+        ? '#aa582426'
+        : '#fff0ae3a'
+      : night
+        ? '#4085ed17'
+        : '#b6dd7022'
+    g.fillRect(
+      rand() * 105 - 52,
+      rand() * 105 - 52,
+      0.12 + rand() * (sand ? 0.63 : 0.26),
+      0.12,
+    )
+  }
+  for (const [x, y, z, w, h, l] of [
+    ...data.boxes,
+    ...data.rocks,
+    ...data.trees,
+  ]) {
+    if (w < 0.4 || l < 0.4 || y > 4) continue
+    g.save()
+    g.translate(x - h * 0.19, z + h * 0.12)
+    g.scale(w * 0.94, l * 0.94)
+    const shade = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+    shade.addColorStop(0, night ? '#1d94df75' : '#24182866')
+    shade.addColorStop(1, night ? '#1555ff00' : '#231f2800')
+    g.fillStyle = shade
+    g.fillRect(-1, -1, 2, 2)
+    g.restore()
+  }
+  const map = new T.CanvasTexture(c)
+  map.colorSpace = T.SRGBColorSpace
+  map.anisotropy = 2
+  return map
 }
 function signTexture(label: string) {
   const c = document.createElement('canvas')
@@ -257,6 +339,11 @@ function signTexture(label: string) {
   g.fillStyle = '#ff543d'
   g.fillRect(0, 0, 76, 72)
   g.fillRect(436, 0, 76, 72)
+  for (let j = 0; j < 4; j++)
+    for (let i = 0; i < 4; i++) {
+      g.fillStyle = (i + j) % 2 ? '#ffffff' : '#18243c'
+      for (const x of [0, 458]) g.fillRect(x + i * 14, j * 18, 14, 18)
+    }
   g.fillStyle = 'white'
   g.font = 'italic 900 43px Arial'
   g.textAlign = 'center'
@@ -266,7 +353,7 @@ function signTexture(label: string) {
   return map
 }
 function Sign({ e, t, label }: { e: RaceEngine; t: number; label: string }) {
-  const p = trackPose(e.settings.trackId, t, t ? -5.03 : 0)
+  const p = trackPose(e.settings.trackId, t, t ? -5.6 : 0)
   const material = useRef<T.MeshBasicMaterial>(null)
   const map = useMemo(() => signTexture(label), [label])
   useEffect(() => () => map.dispose(), [map])
@@ -283,7 +370,7 @@ function Sign({ e, t, label }: { e: RaceEngine; t: number; label: string }) {
       position={[p.point.x, t ? 1.06 : 2.9, p.point.z]}
       rotation={[0, p.angle + (t ? Math.PI / 2 : 0), 0]}
     >
-      <boxGeometry args={[t ? 5 : 9, t ? 0.83 : 1.13, 0.13]} />
+      <boxGeometry args={[t ? 4 : 9.6, t ? 0.83 : 1.13, 0.13]} />
       <meshBasicMaterial ref={material} map={map} />
     </mesh>
   )
@@ -291,13 +378,22 @@ function Sign({ e, t, label }: { e: RaceEngine; t: number; label: string }) {
 export function Circuit({ e, quality }: { e: RaceEngine; quality: Quality }) {
   const id = e.settings.trackId,
     track = TRACKS[id],
-    night = id === 'neon-city',
-    sand = id === 'desert-canyon'
+    sand = id === 'desert-canyon',
+    night = id === 'neon-city'
   const data = useMemo(() => dressing(id, quality), [id, quality]),
-    road = useMemo(() => buildRoadGeometry(id, 8.4, 640), [id])
+    ground = useMemo(() => landscape(id, data), [id, data]),
+    road = useMemo(() => buildRoadGeometry(id), [id]),
+    map = useMemo(() => asphalt(id), [id])
   const lights = useRef<T.Group>(null),
     gate = trackPose(id, 0)
-  useEffect(() => () => road.dispose(), [road])
+  useEffect(() => () => ground.dispose(), [ground])
+  useEffect(
+    () => () => {
+      road.dispose()
+      map.dispose()
+    },
+    [road, map],
+  )
   useFrame(() =>
     lights.current!.children.forEach((m, i) =>
       ((m as T.Mesh).material as T.MeshBasicMaterial).color.set(
@@ -322,30 +418,18 @@ export function Circuit({ e, quality }: { e: RaceEngine; quality: Quality }) {
         color={sand ? '#ffe7cf' : night ? '#9cf4ff' : '#fff2d6'}
       />
       <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[180, 180]} />
-        <meshLambertMaterial
-          color={night ? '#152039' : sand ? '#efac61' : '#7bc462'}
-        />
+        <planeGeometry args={[128, 128]} />
+        <meshLambertMaterial map={ground} />
       </mesh>
       <mesh geometry={road}>
-        <meshStandardMaterial
-          color={night ? '#414d72' : '#39414d'}
-          side={T.DoubleSide}
-          roughness={night ? 0.26 : 0.93}
-        />
+        <meshStandardMaterial map={map} roughness={night ? 0.64 : 0.91} />
       </mesh>
       <Batch rows={data.boxes} engine={e} />
-      <Batch rows={data.tyres} shape="tyre" engine={e} />
+
       <Batch rows={data.trees} shape="cone" engine={e} />
       <Batch rows={data.rocks} shape={night ? 'box' : 'rock'} engine={e} />
       <Batch rows={data.flags} wave engine={e} />
       <group position={gate.point} rotation={[0, gate.angle, 0]}>
-        {[-4.56, 4.56].map((x) => (
-          <mesh key={x} position={[x, 1.5, 0]}>
-            <boxGeometry args={[0.26, 3, 0.35]} />
-            <meshLambertMaterial color="#f6f8ff" />
-          </mesh>
-        ))}
         <group ref={lights}>
           {[-0.58, 0, 0.58].map((x) => (
             <mesh key={x} position={[x, 2.13, 0]}>

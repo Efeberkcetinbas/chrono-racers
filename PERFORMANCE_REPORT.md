@@ -1,4 +1,39 @@
-# Friends on Track 1.2 · Performans raporu
+# Motorsport Polish 1.3 · Performans ve geometri
+
+19 Aralık 2026 · Yerel üretim paketi · Chrome 159.0.8154.59 · WebGL2, ANGLE D3D11 · NVIDIA GeForce RTX 3050 6GB Laptop GPU · 1920 × 1080 Medium · 10 araç
+
+| Koşu | Kare aralığı sayısı | Ort. FPS | %1 düşük FPS | p95 ms | En çok çizim çağrısı | En çok parçacık | En çok ses kaynağı |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Quick Race | 1.903 | 118,86 | 19,30 | 12,4 | 33 | 218 | 9 |
+| Perfect × 10 | 1.540 | 96,19 | 35,14 | 18,3 | 31 | 392 | 8 |
+| Overload × 10 | 1.615 | 100,91 | 34,18 | 18,2 | 34 | 446 | 9 |
+
+**Kararlı 60 FPS doğrulanmadı.** Üç ortalama da 60'ın üzerinde. Stres koşularında p95, 16,67 ms kare bütçesini aştı. En yavaş %1'in ortalama süresi normal yarışta yaklaşık 51,8 ms. Tarayıcı uzun görev gözlemcisi bu örneklerde ana iş parçacığında 50 ms üstünde bir görev bildirmedi. Gecikmelerin tamamının nedeni belirlenmedi. Penceresiz tarayıcı zamanlaması fiziksel ekranın sunum hızından farklı olabilir.
+
+### Tekrarlama ve ölçüm yöntemi
+
+- `npm run build` ardından `node scripts/juice.mjs` çalıştırın. [Ölçüm betiği](./scripts/juice.mjs) kurulu Chrome'u açar. Ham kayıt yerelde `docs/screenshots/v1.3/metrics.json` dosyasına yazılır. Adaptif çözünürlük açıkken üç koşuda da tuval 1920 × 1080 kaldı.
+- Her koşuda başlangıçtan sonra 16 saniye örnek alındı. Yeni bir WebGL karesi görülen ardışık tarayıcı karelerinin aralığı ölçüldü. FPS, 1000'in ortalama milisaniyeye bölümüdür. %1 düşük değeri için en yavaş %1'in ortalaması kullanıldı. p95 sıralanmış aralıkların yüzde 95 noktasındadır. Donanım sonuçları tek koşu örnekleridir.
+- İlk koşuda sayaç 95'e ulaştığında SPACE gönderildi. Diğer iki koşuda Lab, on aracı yan yana gösterdi ve 1,7 saniyede bir on eşzamanlı tetikleme yaptı. İki koşunun her birinde bu işlem 10 kez tekrarlandı. Normal yarışta kullanılan havuz, efektler ve ses sınırları çalıştı. Stres koşusu görsel sunumu zorluyor. Ağ yükü ölçümü ayrı yapılıyor.
+- Çizim çağrıları Three.js renderer bilgisinden, canlı parçacıklar örneklenmiş geometri sayısından, ses kaynakları Web Audio oluşturma ve bitiş olaylarından alındı. Ses çıkışında gözlenen mutlak örnek tepe değerleri sırasıyla 0,125, 0,194 ve 0,168 oldu. Örnekleme bütün olası mikslerde kırpılma olmayacağını garanti etmez. Motorların gerçekçiliği ve dinleme konforu için dinleyici değerlendirmesi yapılmadı.
+- Ölçülen bölümden sonra test profilindeki kalan süre ileri sarılıp gerçek **Retry** düğmesi üç kez kullanıldı. Üç sonuç ekranında bir müzik kaynağı, sonraki üç yarışta aynı örnek anında 5 ses, 25 geometri, 5 doku ve 0 canlı parçacık sayıldı. Bu kontrol kapsamlı bellek sızıntısı testi değildir.
+- 40 tekerlek ortak geometriyle tek çağrıda, geçici efektler en çok 900 yuvalı havuzdan tek çağrıda çizilir. Uzak araçlarda parçacık sıklığı düşürülür. Yarış sırasında müzik geçişlerinin örnekleri Worker üzerinde hazırlanır. İlk ölçümdeki 69 çağrı, son normal yarışta 33'e indi. Paket 1.607.693 bayt, 1,53 MiB. 2,5 MiB bütçesi içinde. Three.js parçası için Vite boyut uyarısı devam ediyor.
+
+### Pist tanısı
+
+Önceki eğride, ardışık kenar noktalarının yer değiştirmesini merkez teğetine yansıttım. 1.024 eşit aralıklı örnekte negatif sonuç, kenarın geriye katlandığını gösteriyor. Ayrı kutuların sabit boyu da virajların iç tarafında üst üste binmeye ve dışta açıklıklara yol açıyordu. Eski asfaltın yalnızca merkez hattını incelemek bu sorunu yakalamıyordu. Z-fighting her iz için tek başına kanıtlanmadı.
+
+| Pist | Önceki en küçük yarıçap | Yeni yarıçap | ±4,20 ters kenar önce → sonra | ±5,38 önce → sonra |
+|---|---:|---:|---:|---:|
+| Sunset Circuit | 3,96 | 8,88 | 2 → 0 | 9 → 0 |
+| Desert Canyon | 1,17 | 6,34 | 63 → 0 | 87 → 0 |
+| Neon City | 1,68 | 6,35 | 64 → 0 | 90 → 0 |
+
+Döngüsel yumuşatma ve eşit aralıklı yeniden örnekleme yalnızca görsel eğriyi değiştirir. Mantıksal pist uzunlukları 430, 455 ve 480 metredir. [Yüzey testi](./tests/unit/surface.test.ts) merkez, asfalt ve bariyer kenarlarını birlikte tarar. Üçgen alanı, yukarı bakan yüzeyler, UV yönü, dikiş ve viraj yarıçapı denetlenir. Chrome'da her pistin 7 ve 38 birim kamera yüksekliğindeki kareleri incelendi. Alçak Desert Canyon çekiminde görülen kaya engeli giderildi. İncelenen kareler bütün yarışın her açısı için garanti oluşturmaz.
+
+---
+
+## Arşiv · Friends on Track 1.2 · Performans raporu
 
 15 Aralık 2026 · RTX 3050 6 GB Laptop GPU · Chrome 158, Edge 159 · WebGL2
 
