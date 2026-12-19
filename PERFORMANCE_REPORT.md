@@ -1,3 +1,130 @@
+# Chrono Racers 1.3.1 — Kare süreleri
+
+19 Aralık 2026 · Yerel dal `feature/v1.3-motorsport-polish` · V1.3 `2e5c959` → V1.3.1
+
+**Normal yarışta %1 Low 18,95 → 37,02 FPS, en uzun kare 224,2 → 48,5 ms.** İlk hızlanmadaki büyük sıçramalar kısaldı. 10 tam yarışta 33,33 ms üzeri aralık sayısı 13'ten 6'ya düştü. İlk yarışta GO'dan 179 ms sonra hâlâ 121,4 ms'lik bir kare var. Bu aralık, 1,4 saniyeden sonra başlayan normal yarış örneğinin dışında kalıyor.
+
+**Hedef kısmen karşılandı.** Altı temel koşuda ortalama 60 FPS aşıldı. %1 Low hiçbirinde 60'a ulaşmadı. P95 sadece Desert Canyon ve Overload'da 16,67 ms altında kaldı. P99 en iyi koşuda 18,3 ms. Neon City'de 33,33 ms üzeri kare sayısı birden ikiye çıktı, Overload'ın en uzun karesi ve ana Perfect ölçümünün %1 Low değeri geriledi. Kalite profilleri ve efekt yoğunluğu değiştirilmedi.
+
+## Aynı ayarlarda karşılaştırma
+
+Okun solunda yeniden ölçülen V1.3, sağında V1.3.1 var. Her iki sürümde RTX 3050 6 GB Laptop, Chrome 159, 1080p Medium, 10 araç ve sabit çözünürlük kullanıldı.
+
+| Senaryo | Ort. FPS | %1 Low FPS | P95 ms | P99 ms | En uzun ms | 33,33 ms üstü kare |
+|---|---:|---:|---:|---:|---:|---:|
+| Sunset Circuit · normal | 103,99 → 124,31 | 18,95 → 37,02 | 18,20 → 17,90 | 24,30 → 18,60 | 224,20 → 48,50 | 6 → 3 |
+| Desert Canyon · normal | 108,55 → 125,90 | 40,01 → 47,15 | 18,10 → 12,60 | 24,20 → 18,30 | 30,40 → 29,70 | 0 → 0 |
+| Neon City · normal | 111,18 → 117,40 | 35,27 → 39,62 | 18,20 → 18,00 | 24,10 → 18,50 | 90,80 → 42,40 | 1 → 2 |
+| Perfect × 10 | 104,89 → 113,69 | 39,47 → 36,48 | 18,20 → 18,10 | 24,20 → 23,90 | 30,40 → 66,80 | 0 → 1 |
+| Overload × 10 | 110,35 → 126,98 | 39,66 → 44,76 | 18,20 → 12,50 | 18,60 → 18,40 | 36,40 → 42,20 | 1 → 1 |
+| Yoğun sollama · 10 geçiş | 113,02 → 117,17 | 39,48 → 43,74 | 18,10 → 18,10 | 18,50 → 18,40 | 42,40 → 30,10 | 2 → 0 |
+
+### Perfect testi ve ilk açılış
+
+Ana koşudaki gerileme, 3,047 saniyede görülen 66,8 ms'lik tek aralıkla birlikte kaydedildi. Ayrıca her sürüm için yeni bir Chrome sürecinde, pist testlerini çalıştırmadan, sırayla üç yeni sayfada Perfect × 10 tekrarlandı.
+
+| Senaryo | Ort. FPS | %1 Low FPS | P95 ms | P99 ms | En uzun ms | 33,33 ms üstü kare |
+|---|---:|---:|---:|---:|---:|---:|
+| İlk sayfa | 112,99 → 115,44 | 20,07 → 31,48 | 18,10 → 18,10 | 24,30 → 24,10 | 381,60 → 78,50 | 6 → 4 |
+| İkinci sayfa | 108,76 → 116,74 | 38,11 → 39,53 | 18,20 → 18,10 | 24,10 → 18,70 | 36,30 → 48,40 | 2 → 1 |
+| Üçüncü sayfa | 111,24 → 118,05 | 42,29 → 43,27 | 18,10 → 18,00 | 18,50 → 18,40 | 30,30 → 30,40 | 0 → 0 |
+
+İlk sayfada en uzun aralık 381,6 → 78,5 ms oldu. Ana ölçümdeki gerileme bu üç ek denemede %1 Low açısından tekrarlanmadı. Test sırası ve ilk kullanım farklı sonuçlar verebildiği için iki grubu birleştirmedim.
+
+## Arka arkaya 10 tam yarış
+
+| Senaryo | Ort. FPS | %1 Low FPS | P95 ms | P99 ms | En uzun ms | 33,33 ms üstü kare |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 · ilk açılış | 112,86 → 115,69 | 23,09 → 31,83 | 18,10 → 18,10 | 18,60 → 18,70 | 254,50 → 121,40 | 7 → 5 |
+| 2 | 122,28 → 113,86 | 48,58 → 39,18 | 12,80 → 18,10 | 18,30 → 24,00 | 30,30 → 30,50 | 0 → 0 |
+| 3 | 117,43 → 120,62 | 42,68 → 46,37 | 18,10 → 18,00 | 18,50 → 18,40 | 30,40 → 30,30 | 0 → 0 |
+| 4 | 117,68 → 119,10 | 40,80 → 42,63 | 18,00 → 18,00 | 18,50 → 18,40 | 36,30 → 30,30 | 1 → 0 |
+| 5 | 113,96 → 119,56 | 37,11 → 41,91 | 18,10 → 18,10 | 18,70 → 18,50 | 115,30 → 30,30 | 1 → 0 |
+| 6 | 115,48 → 117,54 | 47,97 → 43,95 | 18,00 → 18,10 | 18,40 → 18,50 | 30,40 → 36,80 | 0 → 1 |
+| 7 | 114,61 → 121,83 | 41,13 → 43,29 | 18,10 → 18,00 | 18,50 → 18,60 | 36,50 → 30,40 | 2 → 0 |
+| 8 | 116,00 → 119,99 | 43,69 → 46,75 | 18,00 → 18,10 | 18,40 → 18,40 | 36,60 → 24,70 | 2 → 0 |
+| 9 | 113,75 → 125,33 | 40,55 → 45,43 | 18,10 → 17,90 | 23,70 → 18,40 | 30,40 → 30,40 | 0 → 0 |
+| 10 | 119,34 → 117,96 | 44,79 → 44,00 | 17,80 → 18,10 | 18,40 → 18,50 | 24,40 → 24,60 | 0 → 0 |
+| 2–10 medyanı | 116,00 → 119,56 | 42,68 → 43,95 | 18,00 → 18,10 | 18,50 → 18,50 | 30,40 → 30,30 | 0 → 0 |
+
+Her iki sürümde her yarışta sekiz adet 95, aynı 10 araçlık sıralama ve 24.312,056634 ms ilk bitiş zamanı elde edildi. Her sonuçta 800 ms sonra yarış tuvali kaldırılmıştı ve bir ses kaynağı aktifti. Bu kontrol uzun süreli GPU bellek testi kapsamıyor. İlk yarış sonrası dokuz denemede 33,33 ms üstü aralık 6 → 1, en uzun aralık 115,3 → 36,8 ms. P99 medyanı değişmedi.
+
+## Yerel multiplayer · Neon City
+
+| Render yükü | Ort. FPS | %1 Low FPS | P95 ms | P99 ms | En uzun ms |
+|---|---:|---:|---:|---:|---:|
+| Tek pencere, 1 pilot ve 9 sunucu botu | 110,54 → 117,41 | 35,15 → 43,46 | 18,10 → 18,10 | 18,60 → 18,50 | 133,10 → 30,40 |
+| Üç pencere, 1080p oda sahibi | 48,16 → 63,45 | 22,17 → 28,24 | 30,40 → 24,30 | 36,40 → 30,30 | 139,30 → 85,30 |
+| Üç pencere, ikinci masaüstü | 48,13 → 63,10 | 21,74 → 29,64 | 30,40 → 24,30 | 36,50 → 30,30 | 132,70 → 72,60 |
+| Üç pencere, Pixel 5 yatay emülasyonu | 47,99 → 63,22 | 20,58 → 28,00 | 30,40 → 24,30 | 36,40 → 30,20 | 145,20 → 78,80 |
+
+Tek pencerede yerel sunucuya bağlı 10 araçla GO'dan sonuç ekranına kadar 33,33 ms üzeri kare sayısı 3 → 0 oldu. Üç pencereli ayrı testte üç pilot ve yedi bot yarıştı. Üç Chrome bağlamı aynı GPU'da eşzamanlı çalıştı. Masaüstü pencereleri 1920 × 1080 ve 1280 × 720, mobil tuval 922 × 336. İki sürümde de ortak başlangıç, dokunmatik ve Space, bağlantı kaybı, aynı kimlikle dönüş, aynı 10 kişilik sonuç, yeni başlangıç zamanı ile rövanş ve çıkış doğrulandı.
+
+Üç pencerede FPS ölçümü ikinci pilot geri döndükten sonra başlıyor ve ağ ekran görüntüsü alımını içeriyor. Çevrimiçi ölçümler tarayıcı rAF aralıklarını kullanıyor. Sunucu yarış tohumları ve canlı giriş zamanları değişebilir. Aynı bilgisayardaki üç pencerenin sonuçları tek cihaz performansı gibi yorumlanmamalı. Oda sahibinde 675 → 677 WebSocket iletisi için eşzamanlı onmessage işleme süresinde P95 0,4 → 0,4 ms, maksimum 3,8 → 2,4 ms. Bu ölçüm sonraki asenkron işleri veya internet gecikmesini kapsamıyor. Canlı Render kullanılmadı.
+
+## İlk yarış neden takılıyordu?
+
+Sunset'te V1.3'ün 1.665 aralığından yalnız 6'sı 33,33 ms'yi geçti. Beşi ilk hızlanmanın 3,37–3,84 saniye aralığında, biri 6,14 saniyede görüldü. Bu altı kare en yavaş 17 karenin ortalamasını belirgin biçimde yükseltti. V1.3.1'de aynı pencerelerde 42,5, 42,4 ve 48,5 ms ölçüldü. Aşağıdaki bağımsız Chrome Performance kaydı, bu kümelenmenin nerede oluştuğunu gösteriyor.
+
+| Chrome DevTools · 16,5 sn, GO sonrası | V1.3 | V1.3.1 | Yorum |
+|---|---:|---:|---|
+| GPU raster Flush, en uzun | 131,59 ms | 47,25 ms | 16,67 ms üzeri 6 → 4 |
+| GPU raster Flush, toplam | 1.104 ms | 455 ms | Grafik sürecinde bekleme dahil geçen süre |
+| UpdateLayoutTree, toplam | 2.229 ms | 1.318 ms | Stil hesaplama maliyeti azaldı |
+| Layout, en uzun | 13,32 ms | 5,36 ms | Yerleşim süresi |
+| Paint, adet ve toplam süre | 4.711 / 828 ms | 2.613 / 412 ms | HUD ve efekt katmanları dahil |
+| Ana iş parçacığı FunctionCall, en uzun | 28,85 ms | 8,87 ms | 16,67 ms üzeri 2 → 0 |
+| Ana iş parçacığı RunTask, en uzun | 49,43 ms | 31,12 ms | 50 ms üzeri görev yok |
+| React commit | 0 | 0 | Yarış penceresi |
+| Küçük GC, adet ve en uzun | 12 / 3,62 ms | 26 / 3,10 ms | GC sayısı arttı |
+| Büyük GC, adet ve en uzun | 0 / — | 2 / 7,05 ms | Kalan maliyet |
+| WebGL compileShader / linkProgram işaretleri | 0 / 0 | 0 / 0 | Geri sayımda çağrı görüldü |
+| createTexture / texSubImage2D işaretleri | 1 / 3 | 0 / 0 | V1.3'te en uzun yükleme çağrısı 0,8 ms |
+| createBufferSource en uzun | 0,90 ms | 0,70 ms | Düğüm oluşturma tek başına sıçramayı açıklamıyor |
+| Profilleme açıkken en uzun kare | 212,2 ms | 109,5 ms | Profilleme ek yük getirir |
+
+**Başlıca bulgu** — İlk efektlerde Chrome grafik sürecindeki `RasterDecoderImpl::DoEndRasterCHROMIUM::Flush` çağrıları art arda uzadı. İlk kayıtta 3,13, 3,26, 3,41 ve 3,56 saniyede yaklaşık 132, 56, 81 ve 103 ms sürdüler. HUD'daki sonuç, rüzgâr, flaş ve sıralama katmanlarının boyanması aynı döneme denk geldi. Ana iş parçacığında ilk ses tamponlarının da oluşturulduğu iki geri çağrı yaklaşık 22 ve 29 ms sürdü. Yeni kayıtta 2,96 ve 5,87 saniyede yine yaklaşık 47 ms'lik iki Flush var. Başlangıçta da gecikme görüldü. Bu olaylar GPU kuyruğunda beklemeyi içerebilir. Kayıt, tek bir CSS kuralına veya sürücü derlemesine kesin süre atfetmeye yetmiyor.
+
+İlk V1.3 yarışındaki büyük duraklamayı React, 50 ms üstü ana iş parçacığı görevleri, GC veya ağ işlemleri açıklamıyor. Offline yarışta ağ trafiği yok. WebGL API işaretleri JS çağrılarını ölçer, sürücünün gizli derlemelerini dışlamaz. Aynı olayın iç içe süreleri toplanmadı. İlk geçişte görülen üç `bufferData` çağrısı her iki sürümde de 0,3 ms veya altında kaldı. Kod incelemesinde araç ve pist geometri ve malzemeleri kurulumda hazırlanıyor. Sürekli yeni gölge haritası çizimi yok. Mevcut temas gölgeleri korundu.
+
+**Başlangıç maliyeti** — Ölçüm penceresinin öncesinde, yarışa giriş ve geri sayım sırasında en uzun ana iş parçacığı görevi 907,0 → 1.262,7 ms, en uzun GPU raster Flush 378,7 → 325,2 ms. Yeni kayıtta ikinci bir 1.081,4 ms ana iş parçacığı görevi de var. İlk açılışta ışıkların akışı aksayabilir. Erken hazırlık bu pencereyi daha pahalı hale getirmiş olabilir. Tek izden sürenin tamamını hazırlığa atamak mümkün değil. Geri sayım süresi, STOP zamanı veya yarış başlangıcı değiştirilmedi.
+
+## Neler değişti?
+
+- **HUD** — Her kare güncellenen yüzde yalnızca RPM şeridine yazılıyor. Sıralama düğümleri saklanıyor, değişmeyen tur, konum, renk ve seri metinleri yeniden yazılmıyor. Geçiş animasyonu yerleşimi değiştirmeden aynı mesafeyi ve süreyi kullanıyor. Ağ göstergesi mevcut 66 ms güncelleme aralığına bağlandı. Sayaç, STOP ve simülasyon bundan bağımsız.
+- **İlk kullanım** — Geri sayım uygunsa efekt katmanları ilk 640 ms boyunca 0,003 opaklıkta boyanıyor. Hareket azaltma açıkken ve yarış ortasında yeniden bağlantıda bu adım atlanıyor. Tabela ve isim dokuları sahne kurulurken yükleniyor. Hazırlık maliyeti başlangıca taşındı. Yarışta ek shader derleme çağrısı görülmediği için tüm sahneyi ikinci kez çizme yoluna gidilmedi.
+- **Çizim ve kamera** — 900 kayıtlık parçacık havuzu, efekt süreleri, renkler ve üretim kuralları aynı. Dönüş matrisleri doğrudan yazılıyor, duman kamera matrisini paylaşıyor. Sadece kullanılan tampon aralıkları gönderiliyor. Bayrak renkleri ve sınır küresi ilk kurulumda hazırlanıyor. 10 aracın 90 yönlü uzaklık hesabı 45 çift ile yapılıyor. Kamera projeksiyonu yalnızca FOV değiştiğinde yenileniyor. Kamera hareketi, süspansiyon, modeller, grafik profilleri ve gölgeler korunuyor.
+- **Ses** — Mevcut müzik worker'ı yakın rakip motorunu ve 19 efekti de hazırlıyor. İlk talepte eksik tampon varsa aynı sentez yerel olarak çalışıyor. Ses tamponları ve motor döngüleri yeniden kullanılıyor. Tek kullanımlık kaynak düğümlerinin davranışı, miks ve müzik aynı.
+- **Ağ** — Her araç için geçici interpolasyon fonksiyonu oluşturma kaldırıldı. Sönüm katsayısı kare başına bir kez hesaplanıyor. Paket sıklığı, sunucu otoritesi, gecikme telafisi ve zaman damgaları aynı.
+
+## Görsel ve işitsel kontrol
+
+[Kaydırmalı yerel galeri](./docs/screenshots/v1.3.1/index.html) tam çözünürlüklü altı PNG'yi açar. Ekran görüntülerinde tohum 1234, süre 1,776 sn, olay yaşı 240 ms, RACE, kamera yüksekliği 14, FOV ayarı 44. Araç konumu ve yönü eşleşti. Her iki sürümde 34 çizim çağrısı var. Hazır yüklenen tabelalar nedeniyle o andaki doku sayısı 5'ten 8'e çıktı.
+
+| Görüntü çifti | Parçacık önce → sonra | Geometri önce → sonra | Ort. mutlak RGB farkı / 255 | En az bir kanalda farkı 10'u aşan piksel |
+|---|---:|---:|---:|---:|
+| [Sunset önce](./docs/screenshots/v1.3.1/before/perfect.png) · [Perfect sonra](./docs/screenshots/v1.3.1/after/perfect.png) | 330 → 330 | 25 → 25 | 0,0263 | %0,099 |
+| [Desert önce](./docs/screenshots/v1.3.1/before/overload.png) · [Overload sonra](./docs/screenshots/v1.3.1/after/overload.png) | 333 → 333 | 25 → 25 | 0,0256 | %0,093 |
+| [Neon önce](./docs/screenshots/v1.3.1/before/overtake.png) · [Sollama sonra](./docs/screenshots/v1.3.1/after/overtake.png) | 13 → 13 | 24 → 24 | 0,2123 | %0,782 |
+
+PNG'ler piksel düzeyinde birebir aynı değil. Neon City karşılaştırmasında özellikle eğik HUD yazılarında kenar yumuşatma farkı görülüyor. Karşılaştırmada yeniden boyutlandırma yapılmadı. Bu anlık görüntüler bütün animasyon karelerinin özdeş olduğunu kanıtlamaz.
+
+`node --import tsx scripts/compare-pcm.mjs` ile `2e5c959` referansındaki altı motorun üçer katmanı ve 28 efekt aynı rastgelelik dizisiyle yeniden üretildi. 46 mono tampon, 22.050 Hz ve 716.250 örnek için fark sıfır. Bu kontrol miks öncesi ses verisini kapsıyor. Hoparlörden dinleme testi yapılmadı.
+
+## Test düzeni ve tekrar
+
+Her iki sürümde aynı bilgisayar, kurulu Chrome 159.0.8154.59 (penceresiz), ANGLE D3D11, RTX 3050 6 GB Laptop, 1920 × 1080 WebGL, Medium, RACE, 10 araç ve üretim paketi kullanıldı. Adaptif kalite iki ölçümde de kapalıydı. Her offline örnekte tuval boyutu denetlendi. V1.3 arşivindeki 118,86 / 19,30, 96,19 / 35,14 ve 100,91 / 34,18 değerleri eski koşulda ölçülmüştü. Aşağıdaki arşiv korunuyor. Karşılaştırmanın başlangıç noktası, aynı test betiğiyle `2e5c959` üzerinde yeniden ölçülen sabit profildir.
+
+- Pist başına yeni sayfada 1,4 saniyeden sonra 16 saniye, sollama için GO'dan itibaren 24,5 saniye. Lab'da çevrimdışı yarış tohumu 1234. Eşit girdi koşulu için Space olayının zamanı 95 penceresinin 1 ms içine sabitlendi. Sollamada 5, 100, 100, 10, 100, 100, 5, 100 kullanıldı. Bu test girişten ekrana fiziksel gecikmeyi ölçmez.
+- Stüdyo testinde on araç aynı anda efekt alıyor. 1,7 saniyede bir, 16 saniyede on tetikleme. Aynı sayfada Perfect, ardından Overload çalışıyor. 10 yarış serisinde Sunset, 1 tur, GO'dan bitişe kadar gerçek süre ve dokuz yeniden başlatma kullanılıyor. Yalnız ekran görüntülerinde sanal saat var.
+- Offline ölçüm yeni WebGL kare numarası görülen ardışık rAF zaman damgalarını kullanıyor. FPS 1000 / ortalama ms, %1 Low 1000 / en yavaş ⌈N/100⌉ aralığın ortalaması. P95 ve P99 sıralı aralıklardan ⌊N × p⌋ diziniyle alındı. Tarayıcı zamanları sıklıkla 6,1, 12,1 ve 18,2 ms çevresinde kümelendi. Bunlar monitörde fiziksel sunum ölçümü değil. Tek koşu farkları sistem yüküne ve önbelleğe duyarlı.
+- [Ölçüm betiği](./scripts/frame-study.mjs) yerel Vite preview kullanıyor. Önce V1.3 üretim paketini ayrı dizine alın. PowerShell'de `$env:STUDY_BUILD='docs/screenshots/v1.3.1/before/dist'` ile `node scripts/frame-study.mjs before runs` çalıştırın. Son argümanı sırayla `series`, `repeat`, `trace`, `online`, `network` ve `shots` olarak değiştirin. Ağ testleri için yerel 3001 sunucusu açık olmalı. Sonra `Remove-Item Env:STUDY_BUILD`, `npm run build` ve aynı komutları `after` etiketiyle çalıştırın. Yük testlerini eşzamanlı çalıştırmayın.
+- Chrome Performance izi CDP Tracing ile devtools.timeline, V8 CPU/GC, Blink, cc, GPU ve kullanıcı işaretlerini içeriyor. `node scripts/trace-study.mjs before` ve `node scripts/trace-study.mjs after` kayıtları özetler. Profilleme koşuları ana tablolara katılmadı. `node scripts/compare-pixels.mjs` iki görüntü grubunu 8 bit RGB olarak karşılaştırır. Ham veriler, Chrome izleri ve PNG dosyaları yerelde `docs/screenshots/v1.3.1/` altında. Bu dizin Git'in dışında tutuluyor.
+
+---
+
+## Önceki sürümlerin arşivi
+
 # Motorsport Polish 1.3 · Performans ve geometri
 
 19 Aralık 2026 · Yerel üretim paketi · Chrome 159.0.8154.59 · WebGL2, ANGLE D3D11 · NVIDIA GeForce RTX 3050 6GB Laptop GPU · 1920 × 1080 Medium · 10 araç

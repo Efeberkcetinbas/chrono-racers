@@ -1655,6 +1655,7 @@ button {
   );
 }
 .rail i {
+  will-change: transform;
   display: block;
   width: 100%;
   transform: translateX(calc(var(--pct) - 100%));
@@ -2318,4 +2319,48 @@ button {
   .studio:not([open]) {
     right: 28%;
   }
+}
+/* An opacity of zero allows Chrome to skip first-use raster work. This
+   short, sub-pixel-alpha paint lives under the countdown and is removed
+   before GO. It does not change the live effect layers or their duration. */
+.grid-warm .wind-lines,
+.grid-warm .flash {
+  opacity: 0.003;
+  transition: none;
+}
+.grid-warm .flash {
+  color: #53d9ff;
+}
+.grid-warm .event-tag:empty,
+.grid-warm .streak:empty {
+  display: block;
+  opacity: 0.003;
+  pointer-events: none;
+}
+.grid-warm .event-tag:empty::before,
+.grid-warm .streak:empty::before {
+  content: '00';
+}
+.race-screen.grid-warm .result-pop[hidden] {
+  display: flex !important;
+  opacity: 0.003;
+  animation: none;
+}
+.grid-warm .result-pop[hidden] b:empty::before,
+.grid-warm .result-pop[hidden] span:empty::before {
+  content: '00';
+}
+.race-screen .runner {
+  will-change: transform;
+}
+
+.race-screen .wind-lines,
+.race-screen .flash {
+  will-change: opacity;
+}
+.race-screen .board,
+.race-screen .readout,
+.race-screen .rail,
+.race-screen .course {
+  contain: layout style;
 }

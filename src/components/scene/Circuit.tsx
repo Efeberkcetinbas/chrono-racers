@@ -1,6 +1,6 @@
 import { asphalt } from './Asphalt'
 import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
 import { TRACKS } from '../../config/gameConfig'
 import {
@@ -30,7 +30,7 @@ function Batch({
 }) {
   const ref = useRef<T.InstancedMesh>(null)
   const dummy = useMemo(() => new T.Object3D(), [])
-  function place(t: number) {
+  function place(t: number, initial = false) {
     const m = ref.current!
     rows.forEach(([x, y, z, w, h, l, a, c], i) => {
       dummy.position.set(x, y, z)
@@ -38,17 +38,17 @@ function Batch({
       dummy.scale.set(w, h, l)
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
-      if (t === 0) m.setColorAt(i, new T.Color(c))
+      if (initial) m.setColorAt(i, new T.Color(c))
     })
     m.instanceMatrix.needsUpdate = true
-    if (!t) {
+    if (initial) {
       if (m.instanceColor) m.instanceColor.needsUpdate = true
       m.computeBoundingSphere()
     }
   }
-  useLayoutEffect(() => place(0), [rows])
+  useLayoutEffect(() => place(0, true), [rows])
   useFrame(() => {
-    if (wave) place(engine.time)
+    if (wave && engine.time > 0 && engine.phase !== 'PAUSED') place(engine.time)
   })
   return (
     <instancedMesh
@@ -356,7 +356,11 @@ function Sign({ e, t, label }: { e: RaceEngine; t: number; label: string }) {
   const p = trackPose(e.settings.trackId, t, t ? -5.6 : 0)
   const material = useRef<T.MeshBasicMaterial>(null)
   const map = useMemo(() => signTexture(label), [label])
-  useEffect(() => () => map.dispose(), [map])
+  const gl = useThree((state) => state.gl)
+  useEffect(() => {
+    gl.initTexture(map)
+    return () => map.dispose()
+  }, [gl, map])
   useFrame(() => {
     if (e.settings.trackId === 'neon-city')
       material.current!.color.setHSL(

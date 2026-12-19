@@ -56,15 +56,34 @@ function particle() {
     alpha: 0,
   }
 }
+const exhaustOffsets = [-0.18, 0.18],
+  tyreOffsets = [-0.27, 0.27]
+// Three uploads an entire attribute when no update ranges are supplied.
+// Retain each range object across frames and upload only the live prefix.
+function uploader() {
+  const range = { start: 0, count: 0 }
+  return (attribute: T.BufferAttribute, count: number) => {
+    if (!count) return
+    range.count = count * attribute.itemSize
+    attribute.clearUpdateRanges()
+    attribute.updateRanges.push(range)
+    attribute.needsUpdate = true
+  }
+}
 function createPool(fx: Director) {
   let activeUntil = -Infinity
   const pool = Array.from({ length: size }, particle),
-    dummy = new T.Object3D(),
-    color = new T.Color()
+    facing = new T.Matrix4(),
+    palette = new Map<number, T.Color>()
+  const uploadMatrix = uploader(),
+    uploadShade = uploader(),
+    uploadStyle = uploader()
   const emitters = fx.cars.map(() => ({ last: -Infinity, burst: -Infinity }))
   const style = new T.InstancedBufferAttribute(new Float32Array(size * 2), 2)
   const geometry = new T.PlaneGeometry()
   const shade = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3)
+  shade.setUsage(T.DynamicDrawUsage)
+  style.setUsage(T.DynamicDrawUsage)
   geometry.setAttribute('shade', shade)
   geometry.setAttribute('style', style)
   let cursor = 0,
@@ -109,6 +128,8 @@ function createPool(fx: Director) {
       return
     }
     const now = fx.now
+    const view = facing.makeRotationFromQuaternion(camera.quaternion).elements
+    const m = mesh.instanceMatrix.array
     function draw(
       x: number,
       y: number,
@@ -121,13 +142,40 @@ function createPool(fx: Director) {
       a: number,
     ) {
       if (used >= size) return
-      dummy.position.set(x, y, z)
-      if (shape === 0) dummy.quaternion.copy(camera.quaternion)
-      else dummy.rotation.set(-Math.PI / 2, angle, 0, 'YXZ')
-      dummy.scale.set(w, h, 1)
-      dummy.updateMatrix()
-      mesh.setMatrixAt(used, dummy.matrix)
-      color.setHex(tint)
+      // Identical basis to Euler(-PI/2, angle, 0, 'YXZ') or the
+      // camera quaternion for smoke. Skip per-instance quaternion composition.
+      const j = used * 16
+      if (shape === 0) {
+        m[j] = view[0] * w
+        m[j + 1] = view[1] * w
+        m[j + 2] = view[2] * w
+        m[j + 4] = view[4] * h
+        m[j + 5] = view[5] * h
+        m[j + 6] = view[6] * h
+        m[j + 8] = view[8]
+        m[j + 9] = view[9]
+        m[j + 10] = view[10]
+      } else {
+        const sn = Math.sin(angle),
+          cs = Math.cos(angle)
+        m[j] = cs * w
+        m[j + 1] = 0
+        m[j + 2] = -sn * w
+        m[j + 4] = -sn * h
+        m[j + 5] = 0
+        m[j + 6] = -cs * h
+        m[j + 8] = 0
+        m[j + 9] = 1
+        m[j + 10] = 0
+      }
+      m[j + 12] = x
+      m[j + 13] = y
+      m[j + 14] = z
+      let color = palette.get(tint)
+      if (!color) {
+        color = new T.Color(tint)
+        palette.set(tint, color)
+      }
       shade.setXYZ(used, color.r, color.g, color.b)
       style.setXY(used++, shape, Math.min(1, a * intensity))
     }
@@ -206,7 +254,7 @@ function createPool(fx: Director) {
                 power *
                 Math.min(1, (1370 - age) / 430),
             )
-        for (const side of [-0.18, 0.18]) {
+        for (const side of exhaustOffsets) {
           draw(
             x + cs * side - (sn * length) / 2,
             0.225,
@@ -253,7 +301,7 @@ function createPool(fx: Director) {
         )
       }
       if (slide || (hot && power >= 0.57) || bad) {
-        for (const side of [-0.27, 0.27]) {
+        for (const side of tyreOffsets) {
           const xx = x + side * cs,
             zz = z - side * sn
           if (slide)
@@ -307,16 +355,21 @@ function createPool(fx: Director) {
         )
       }
     mesh.count = fx.stats.particles = used
-    mesh.instanceMatrix.needsUpdate = true
-    shade.needsUpdate = true
-    style.needsUpdate = true
+    uploadMatrix(mesh.instanceMatrix, used)
+    uploadShade(shade, used)
+    uploadStyle(style, used)
   }
   return { geometry, step }
 }
 export function Particles({ fx, s }: { fx: Director; s: UserSettings }) {
   const ref = useRef<T.InstancedMesh>(null)
   const pool = useMemo(() => createPool(fx), [fx])
-  useFrame(({ camera }) => pool.step(ref.current!, camera, s))
+  useFrame(({ camera }) => {
+    const mesh = ref.current!
+    if (mesh.instanceMatrix.usage !== T.DynamicDrawUsage)
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    pool.step(mesh, camera, s)
+  })
   return (
     <instancedMesh
       ref={ref}

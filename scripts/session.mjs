@@ -33,7 +33,7 @@ try {
       new Promise((resolve, reject) => {
         const e = window.labRace,
           num = document.querySelector('.power-num'),
-          rail = document.querySelector('.rpm')
+          rail = document.querySelector('.rail')
         const initial = window.commits
         let n = 0,
           drift = 0,

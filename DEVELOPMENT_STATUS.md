@@ -1,3 +1,35 @@
+# Chrono Racers 1.3.1 — Performans düzeltmesi
+
+19 Aralık 2026 · `feature/v1.3-motorsport-polish` · Başlangıç `2e5c959` · Yerel üretim paketi
+
+**Durum** — Takılmalar azaldı. Sabit 60 FPS ve %1 Low hedefi doğrulanmadı. [Performans raporu](./PERFORMANCE_REPORT.md) yöntem, Chrome izleri, koşu tabloları ve kalan darboğazları içeriyor. [Yerel ekran karşılaştırması](./docs/screenshots/v1.3.1/index.html) için altı özgün 1080p PNG kaydedildi. Ham veriler ve görüntüler Git dışında.
+
+| RTX 3050 6 GB · 1080p Medium · 10 araç | V1.3 | V1.3.1 |
+|---|---:|---:|
+| Normal yarış %1 Low | 18,95 FPS | 37,02 FPS |
+| Normal yarış P95 / P99 | 18,2 / 24,3 ms | 17,9 / 18,6 ms |
+| Normal yarış en uzun kare, 1,4 sn sonrası | 224,2 ms | 48,5 ms |
+| İlk tam yarışta en uzun kare | 254,5 ms | 121,4 ms |
+| 10 yarışta 33,33 ms üzeri kare | 13 | 6 |
+| Üç istemci açıkken oda sahibinin %1 Low değeri | 22,17 FPS | 28,24 FPS |
+
+İlk hızlanma sırasında GPU raster beklemeleri ve HUD boyama yükü belirgindi. HUD'a yazılan değişkenlerin kapsamı daraltıldı, ilk efektler ve dokular geri sayımda hazırlanıyor. Web Audio tamponlarının sentezi mevcut worker'a taşındı. Parçacık havuzundan GPU'ya yalnız kullanılan aralıklar gönderiliyor. Araç çiftleri, kamera ve ağ interpolasyonunda yinelenen hesaplamalar azaltıldı. Sayaç, STOP zaman damgası, simülasyon ve sunucu kodu korunuyor. Grafik profilleri, üç pist, altı araç, sürüş dengesi, efekt sayıları, kariyer ve kayıt biçimi aynı. Ölçümlerde adaptif kalite kapalı.
+
+## Doğrulama
+
+- `npm run check`, `npm test` (10 dosya, 35/35), `npm run build` (istemci ve sunucu) ve `npm run perf:audit` geçti. Varlıklar 1,54 MB / 2,5 MB. Vite'ın büyük paket uyarısı sürüyor. Three.js parçası sıkıştırılmadan 1.133 kB, gzip 319 kB.
+- `npm run test:e2e -- --workers=1` ile masaüstü ve iki mobil tarayıcı profili 9/9 geçti. Eski kayıt geçişi, izole Lab, ses, duraklatma, garaj, ayarlar ve tek tuşla yarış sınandı. Mobil kontroller emülasyonda denendi.
+- `node scripts/session.mjs` üretim paketinde 73,90 saniye, 7.396 kare, 25 pencere ve 21 giriş izledi. Sayaç ve RPM şeridi uyumsuzluğu, beklenmeyen araç duruşu, yarış içi React commit ve sayfa hatası sıfır. Kilitli durumda 692 kare izlendi. Yeniden başlatma sonrası 802 × 293 görünümde 10 sıra görünür kaldı.
+- 10 tam yarışın her birinde önceki sürümle aynı sonuçlar elde edildi. Yerel multiplayer'da ortak başlangıç ve sonuç, bağlantı kaybı ve aynı kimlikle dönüş, rövanş ve çıkış geçti. Tek pencereli sunucu yarışı ayrıca ölçüldü.
+- 716.250 sentez örneği birebir eşleşti. Üç eşleştirilmiş sahnede araç konumu, kamera ayarı, geometri ve parçacık sayıları aynı. Ekran görüntüleri arasında küçük piksel farkları var.
+- İlk yarışta ve geri sayımda gecikmeler sürüyor. İlk açılışta ana iş parçacığı tepe süresi arttı. Ana Perfect koşusunda %1 Low geriledi. Üç ek Perfect denemesinde gerileme tekrarlanmadı. Kalite düşürülmedi.
+
+Ana dala birleştirme, uzak depoya gönderim veya dağıtım yapılmadı. Canlı V1.2 ve ücretli Render planı değiştirilmedi. V1.4 kapsamında çalışma yapılmadı.
+
+---
+
+## Sürüm geçmişi
+
 # Chrono Racers 1.3 — Motorsport Polish
 
 19 Aralık 2026 · Yerel geliştirme dalı `feature/v1.3-motorsport-polish`

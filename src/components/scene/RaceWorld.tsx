@@ -29,7 +29,11 @@ function NameTag({ e, name }: { e: RaceEngine; name: string }) {
     map.colorSpace = T.SRGBColorSpace
     return map
   }, [name])
-  useEffect(() => () => texture.dispose(), [texture])
+  const gl = useThree((state) => state.gl)
+  useEffect(() => {
+    gl.initTexture(texture)
+    return () => texture.dispose()
+  }, [gl, texture])
   useFrame(() => {
     sprite.current!.visible = e.showNames
   })
@@ -43,25 +47,35 @@ function NameTag({ e, name }: { e: RaceEngine; name: string }) {
 // All cars in a packed group get their full slot even across the lap seam.
 function Formation({ fx, s }: { fx: Director; s: UserSettings }) {
   const scratch = useMemo(() => new T.Vector3(), [])
+  const gaps = useMemo(() => new Float64Array(fx.cars.length), [fx])
   useFrame(({ camera }, dt) => {
     const e = fx.e,
       id = e.settings.trackId
-    for (const c of fx.cars) {
-      const d = c.driver,
-        t =
-          (fx.pack ? e.player.visualDistance : d.visualDistance) / e.trackLength
-      let near = fx.pack ? 0 : Infinity
-      for (const other of fx.cars) {
-        if (other === c || other.driver.dnf) continue
-        const delta =
-          Math.abs(d.visualDistance - other.driver.visualDistance) %
-          e.trackLength
-        near = Math.min(near, delta, e.trackLength - delta)
+    const ease = 1 - Math.exp(-dt * 6),
+      yawEase = 1 - Math.exp(-dt * 38)
+    // Compute each pair once, including the seam and the original DNF exclusion.
+    gaps.fill(fx.pack ? 0 : Infinity)
+    if (!fx.pack)
+      for (let i = 0; i < gaps.length; i++) {
+        const a = fx.cars[i].driver
+        for (let j = i + 1; j < gaps.length; j++) {
+          const b = fx.cars[j].driver
+          const delta =
+            Math.abs(a.visualDistance - b.visualDistance) % e.trackLength
+          const gap = Math.min(delta, e.trackLength - delta)
+          if (!b.dnf) gaps[i] = Math.min(gaps[i], gap)
+          if (!a.dnf) gaps[j] = Math.min(gaps[j], gap)
+        }
       }
+    for (let i = 0; i < gaps.length; i++) {
+      const c = fx.cars[i],
+        d = c.driver,
+        near = gaps[i]
+      const t =
+        (fx.pack ? e.player.visualDistance : d.visualDistance) / e.trackLength
       const clear = T.MathUtils.smoothstep(near, 14, 46)
       const target =
         d.lane * 1.07 * (1 - 0.8 * clear) + clear * 0.86 * Math.sin(t * pi * 6)
-      const ease = 1 - Math.exp(-dt * 6)
       c.lane = T.MathUtils.lerp(c.lane, target, ease)
       // Never shrink the reserved corridor faster than the gap allows.
       const margin = clear * 4.5
@@ -93,7 +107,7 @@ function Formation({ fx, s }: { fx: Director; s: UserSettings }) {
       const delta = a - c.yaw
       c.yaw +=
         Math.atan2(Math.sin(delta), Math.cos(delta)) *
-        (Math.abs(delta) > 1 || !e.round ? 1 : 1 - Math.exp(-dt * 38))
+        (Math.abs(delta) > 1 || !e.round ? 1 : yawEase)
       c.pos.y = 0.044
     }
   }, -2)
@@ -140,6 +154,8 @@ function Driver({ fx, c, s }: { fx: Director; c: CarFX; s: UserSettings }) {
     </group>
   )
 }
+const envelope = (t: number, ms: number) =>
+  Number.isFinite(t) && t >= 0 ? Math.max(0, 1 - t / ms) : 0
 function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
   const { camera, setDpr, size } = useThree(),
     cam = camera as T.PerspectiveCamera
@@ -173,8 +189,6 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
     sample(id, t, e.finished ? d.lane : fx.player.lane, v.p)
     sample(id, t + 0.018, 0, v.ahead)
     const age = fx.now - fx.player.at
-    const envelope = (t: number, ms: number) =>
-      Number.isFinite(t) && t >= 0 ? Math.max(0, 1 - t / ms) : 0
     const motion = s.reducedMotion ? 0 : fx.intensity
     const pulse =
       motion *
@@ -219,6 +233,7 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
       cam.rotateX(Math.sin(fx.now * 0.119) * (0.004 * pulse + 0.003 * fail))
     }
     v.init = true
+    const previousFov = cam.fov
     cam.fov = T.MathUtils.lerp(
       cam.fov,
       fx.fov +
@@ -232,7 +247,7 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
           : 0),
       k,
     )
-    cam.updateProjectionMatrix()
+    if (previousFov !== cam.fov) cam.updateProjectionMatrix()
     if (s.adaptiveQuality && dt > 0 && e.phase !== 'PAUSED') {
       v.dt += dt
       v.frames++

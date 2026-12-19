@@ -91,6 +91,14 @@ export function Race({
       p = e.player,
       vec = new Vector3()
     const bar = q('rpm'),
+      rail = q('rail'),
+      countdown = q('countdown'),
+      namesByPlace = rows.map((row) => [
+        row.children[0],
+        row.children[3],
+        row.children[4],
+      ]),
+      warmUntil = performance.now() + 640,
       stop = q('stop-button') as HTMLButtonElement
     let raf = 0,
       timer = 0,
@@ -102,6 +110,16 @@ export function Race({
       lastGroup = '',
       lastBurst = -Infinity,
       lights = 4
+    // Force the actual CSS gradient and filter paths through the compositor
+    // while the grid is on screen, never on a mid-race reconnect.
+    let warming = !s.reducedMotion && !e.round && e.go - e.now > 1200
+    if (warming) el.classList.add('grid-warm')
+    let lastRound = -1,
+      lastLap = -1,
+      lastProgress = -1,
+      lastPower = '',
+      lastCombo = -1,
+      lastStreak = -1
     audio.setMusic('RACE')
     const tick = (now: number) => {
       if (e.phase === 'PAUSED') {
@@ -110,6 +128,10 @@ export function Race({
         return
       }
       e.update(now)
+      if (warming && (now >= warmUntil || e.round)) {
+        warming = false
+        el.classList.remove('grid-warm')
+      }
       if (previous && e.round) {
         total += now - previous
         frames++
@@ -131,8 +153,7 @@ export function Race({
         write('lights', lights || 'GO!')
       }
       const hideLights = e.round > 0 && e.time > 0.35
-      if (q('countdown').hidden !== hideLights)
-        q('countdown').hidden = hideLights
+      if (countdown.hidden !== hideLights) countdown.hidden = hideLights
       fx.update(rank, net)
       fx.stats.voices = audio.activeSources
       const alert = fx.now < fx.groupUntil ? fx.group : ''
@@ -169,12 +190,17 @@ export function Race({
       el.classList.toggle('last-lap', fx.now - fx.final < 2500)
       q('power-num').classList.toggle('hundred', v === 100 && (!net || locked))
       write('position-num', pos)
-      write(
-        'lap-num',
-        (final ? 'FINAL LAP' : 'LAP ' + e.lap + ' / ' + cfg.laps) +
-          '   ·   ' +
-          Math.max(0, e.round).toString().padStart(2, '0'),
-      )
+      const windowChanged = lastRound !== e.round
+      if (windowChanged || lastLap !== e.lap) {
+        lastRound = e.round
+        lastLap = e.lap
+        write(
+          'lap-num',
+          (final ? 'FINAL LAP' : 'LAP ' + e.lap + ' / ' + cfg.laps) +
+            '   ·   ' +
+            Math.max(0, e.round).toString().padStart(2, '0'),
+        )
+      }
       write('power-num', v > 100 ? '!' : v)
       write(
         'power-tag',
@@ -208,9 +234,12 @@ export function Race({
               : '',
       )
       write('event-tag', net && net.until > e.now ? net.message : alert)
-      write('streak', p.combo >= 2 ? '×' + p.combo + '  ' + comboName(p) : '')
-      bar.style.setProperty(
-        '--power',
+      if (!demo && (lastCombo !== p.combo || lastStreak !== p.streak)) {
+        lastCombo = p.combo
+        lastStreak = p.streak
+        write('streak', p.combo >= 2 ? '×' + p.combo + '  ' + comboName(p) : '')
+      }
+      const power =
         v > 100
           ? '#ff514c'
           : v === 100
@@ -219,18 +248,28 @@ export function Race({
               ? '#ff8943'
               : v > 70
                 ? '#ffd34e'
-                : '#44edaa',
-      )
-      bar.style.setProperty('--pct', 100 * e.progress + '%')
+                : '#44edaa'
+      if (power !== lastPower) {
+        bar.style.setProperty('--power', power)
+        lastPower = power
+      }
+      const progress = e.progress
+      if (progress !== lastProgress) {
+        rail.style.setProperty('--pct', 100 * progress + '%')
+        lastProgress = progress
+      }
       const disabled = e.phase !== 'TIMING_ACTIVE'
       if (stop.disabled !== disabled) stop.disabled = disabled
       if (net) {
         stop.classList.toggle('waiting', net.pending)
-        write('net-quality', net.quality())
-        if (!q('net-debug').hidden) write('net-debug', net.debug())
-        el.dataset.round = String(e.round)
-        el.dataset.go = String(e.go)
-        el.dataset.profile = e.profile
+        if (now - last >= 66 || last < 0 || windowChanged) {
+          write('net-quality', net.quality())
+          if (!q('net-debug').hidden) write('net-debug', net.debug())
+          if (el.dataset.go !== String(e.go)) el.dataset.go = String(e.go)
+          if (el.dataset.round !== String(e.round))
+            el.dataset.round = String(e.round)
+          if (el.dataset.profile !== e.profile) el.dataset.profile = e.profile
+        }
       }
       const special = fx.now < fx.bannerUntil && fx.banner
       const call =
@@ -318,22 +357,25 @@ export function Race({
         el.dataset.metres = p.totalDistance.toFixed(3)
         e.entrants.forEach((d, i) => {
           const row = rows[i],
-            place = rank.indexOf(d)
+            place = rank.indexOf(d),
+            [placeNode, powerNode, gapNode] = namesByPlace[i],
+            placeText = String(place + 1)
           if (
-            row.children[0].textContent &&
-            row.children[0].textContent !== String(place + 1) &&
+            placeNode.textContent &&
+            placeNode.textContent !== placeText &&
             !s.reducedMotion
           )
             row.animate(
               [
-                { opacity: 0.58, marginLeft: '6px' },
-                { opacity: 1, marginLeft: '0px' },
+                { opacity: 0.58, translate: '6px 0' },
+                { opacity: 1, translate: '0px 0' },
               ],
               { duration: 225 },
             )
-          row.style.transform = 'translateY(' + place * 100 + '%)'
-          if (row.children[0].textContent !== String(place + 1))
-            row.children[0].textContent = String(place + 1)
+          if (placeNode.textContent !== placeText) {
+            row.style.transform = 'translateY(' + place * 100 + '%)'
+            placeNode.textContent = placeText
+          }
           const status =
             net && d.roundLocked && d.lastResult && !d.lastResult.overloaded
               ? String(d.lastResult.rawValue)
@@ -344,8 +386,7 @@ export function Race({
                   : d.applied?.overloaded
                     ? 'OL'
                     : String(d.applied?.rawValue ?? '–')
-          if (row.children[3].textContent !== status)
-            row.children[3].textContent = status
+          if (powerNode.textContent !== status) powerNode.textContent = status
           const gap = d.dnf
             ? 'DNF'
             : d.finished
@@ -353,8 +394,7 @@ export function Race({
               : place
                 ? '+' + (rank[0].totalDistance - d.totalDistance).toFixed(1)
                 : 'LEAD'
-          if (row.children[4].textContent !== gap)
-            row.children[4].textContent = gap
+          if (gapNode.textContent !== gap) gapNode.textContent = gap
           sample(cfg.trackId, d.totalDistance / e.trackLength, d.lane, vec)
           dots[i].setAttribute('cx', String(26 + vec.x / 1.5))
           dots[i].setAttribute('cy', String(24 + vec.z / 1.5))
@@ -449,6 +489,7 @@ export function Race({
     document.addEventListener('visibilitychange', hidden)
     raf = requestAnimationFrame(tick)
     return () => {
+      el.classList.remove('grid-warm')
       cancelAnimationFrame(raf)
       clearTimeout(timer)
       removeEventListener('keydown', key)

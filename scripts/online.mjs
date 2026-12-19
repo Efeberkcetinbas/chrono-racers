@@ -3,6 +3,8 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import assert from 'node:assert/strict'
 const url = process.env.GAME_URL || 'http://127.0.0.1:4174/'
 const live = url.startsWith('https:')
+const study = process.env.FIXED_PROFILE === '1' && !live
+const expected = study ? 10 : 5
 const dir =
   process.env.QA_DIR || 'docs/multiplayer/' + (live ? 'live' : 'local')
 await mkdir(dir, { recursive: true })
@@ -31,9 +33,48 @@ try {
     const context = await browser.newContext(
       i === 2
         ? { ...devices['Pixel 5 landscape'], deviceScaleFactor: 1.25 }
-        : { viewport: { width: 1280, height: 720 } },
+        : {
+            viewport:
+              study && i === 0
+                ? { width: 1920, height: 1080 }
+                : { width: 1280, height: 720 },
+          },
     )
     const p = await context.newPage()
+    if (study)
+      await p.addInitScript(() => {
+        localStorage.setItem(
+          'chrono-racers-profile-v1',
+          JSON.stringify({
+            version: 1,
+            state: {
+              profile: {
+                settings: { adaptiveQuality: false, quality: 'MEDIUM' },
+              },
+            },
+          }),
+        )
+        window.socketTimes = []
+        const descriptor = Object.getOwnPropertyDescriptor(
+          WebSocket.prototype,
+          'onmessage',
+        )
+        if (descriptor?.set)
+          Object.defineProperty(WebSocket.prototype, 'onmessage', {
+            ...descriptor,
+            set(cb) {
+              if (!cb) return descriptor.set.call(this, cb)
+              descriptor.set.call(this, function (event) {
+                const start = performance.now()
+                try {
+                  return cb.call(this, event)
+                } finally {
+                  window.socketTimes.push(performance.now() - start)
+                }
+              })
+            },
+          })
+      })
     pages.push(p)
     p.setDefaultTimeout(30000)
     p.on('pageerror', (e) => {
@@ -58,7 +99,8 @@ try {
   const code = await a.locator('.invite b').innerText()
   assert.match(code, /^[A-Z2-9]{6}$/)
   await a.getByLabel('Tur', { exact: true }).selectOption('1')
-  await a.getByLabel('Bot sayısı').selectOption('2')
+  if (study) await a.getByLabel('Kapasite').selectOption('10')
+  await a.getByLabel('Bot sayısı').selectOption(String(expected - 3))
   await a.getByLabel('Pist', { exact: true }).selectOption('neon-city')
   await Promise.all(
     [b, c].map(async (p, j) => {
@@ -77,7 +119,10 @@ try {
       await btn(p, 'Sonraki araç').click()
     }),
   )
-  await a.locator('.pilot').nth(4).waitFor()
+  await a
+    .locator('.pilot')
+    .nth(expected - 1)
+    .waitFor()
   const ids = await Promise.all(
     pages.map((p) =>
       p.evaluate(
@@ -147,9 +192,16 @@ try {
         let last = 0,
           n = 0
         window.measure = { frames: 0, inputs: 0, elapsed: 0 }
-        function loop() {
+        let prior = 0
+        window.deltas = []
+        window.sizes = new Set()
+        function loop(t) {
           const screen = document.querySelector('.race-screen')
           if (!screen) return
+          if (prior) window.deltas.push(t - prior)
+          prior = t
+          const c = screen.querySelector('canvas')
+          if (c) window.sizes.add(c.width + 'x' + c.height)
           const v = Number(document.querySelector('.power-num').textContent)
           const r = Number(screen.dataset.round)
           if (
@@ -185,7 +237,7 @@ try {
     pages.map((p) => p.locator('tbody').innerText()),
   )
   assert.equal(new Set(standings).size, 1)
-  assert.equal(await a.locator('tbody tr').count(), 5)
+  assert.equal(await a.locator('tbody tr').count(), expected)
   assert.equal(
     (await a.locator('tbody tr').first().locator('td').nth(3).innerText()) ===
       'DNF',
@@ -196,6 +248,24 @@ try {
     pages.map((p) =>
       p.evaluate(() => ({
         ...window.measure,
+        ...(window.socketTimes
+          ? (() => {
+              const d = window.deltas.sort((a, b) => a - b),
+                n = d.length
+              const low = d.slice(-Math.ceil(n / 100))
+              const ws = window.socketTimes.sort((a, b) => a - b)
+              return {
+                resolution: [...window.sizes],
+                low: (1000 * low.length) / low.reduce((a, b) => a + b, 0),
+                p95: d[Math.floor(n * 0.95)],
+                p99: d[Math.floor(n * 0.99)],
+                max: d.at(-1),
+                wsMessages: ws.length,
+                wsP95: ws[Math.floor(ws.length * 0.95)],
+                wsMax: ws.at(-1),
+              }
+            })()
+          : {}),
         fps: (1000 * window.measure.frames) / window.measure.elapsed,
       })),
     ),

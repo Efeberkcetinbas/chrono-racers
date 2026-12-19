@@ -225,11 +225,12 @@ export class OnlineView extends RaceEngine {
         ? 0
         : Math.min(1, Math.max(0, (render - left.at) / (right.at - left.at)))
     const extra = Math.max(0, Math.min(95, render - right.at)) / 1000
-    this.entrants.forEach((d, k) => {
-      const c = left.cars[k],
+    const decay = Math.exp(-dt / 42)
+    for (let k = 0; k < this.entrants.length; k++) {
+      const d = this.entrants[k],
+        c = left.cars[k],
         b = right.cars[k]
-      const mix = (j: number) => c[j] + (b[j] - c[j]) * u
-      const goal = mix(0) + extra * b[1]
+      const goal = c[0] + (b[0] - c[0]) * u + extra * b[1]
       const gap = goal - d.visualDistance
       d.totalDistance = f.cars[k][0]
       d.visualDistance =
@@ -237,15 +238,13 @@ export class OnlineView extends RaceEngine {
           ? goal
           : Math.max(
               d.visualDistance,
-              goal -
-                Math.max(0, gap - (d.currentSpeed * dt) / 1000) *
-                  Math.exp(-dt / 42),
+              goal - Math.max(0, gap - (d.currentSpeed * dt) / 1000) * decay,
             )
-      d.currentSpeed = mix(1)
-      d.acceleration = mix(2)
-      d.boostEnergy = mix(6)
-      d.overloadPenalty = mix(7)
-    })
+      d.currentSpeed = c[1] + (b[1] - c[1]) * u
+      d.acceleration = c[2] + (b[2] - c[2]) * u
+      d.boostEnergy = c[6] + (b[6] - c[6]) * u
+      d.overloadPenalty = c[7] + (b[7] - c[7]) * u
+    }
     if (r.result) {
       this.finished = true
       this.phase = 'RACE_FINISHED'
