@@ -282,3 +282,40 @@ it('rejects incompatible versions and origins, and times out loading', async () 
   await game.close()
   expect(await message).toContain('yeniden')
 })
+it('retains the authoritative weather sequence across a mid-transition reconnect', async () => {
+  const group = await players(2, 8),
+    [host, guest] = group
+  for (const patch of [
+    { trackId: 'missing' },
+    { weather: 'hail' },
+    { weatherPlan: ['night'] },
+  ]) {
+    expect((await send(host.s, { kind: 'settings', patch })).error).toBeTruthy()
+  }
+  expect(
+    (await send(guest.s, { kind: 'settings', patch: { weather: 'snow' } }))
+      .error,
+  ).toBeTruthy()
+  expect(
+    await send(host.s, {
+      kind: 'settings',
+      patch: { trackId: 'tropical-rush', weather: 'dynamic' },
+    }),
+  ).toEqual({})
+  const { go } = await start(group)
+  expect(host.room!.weatherPlan).toEqual(['sunny', 'rain', 'sunset'])
+  expect(guest.room!.weatherPlan).toEqual(host.room!.weatherPlan)
+  guest.s.disconnect()
+  await until(() => !host.room!.members[1].connected)
+  t = go + 11000
+  game.step()
+  const rejoin = connect()
+  await until(() => rejoin.count >= 3)
+  expect(
+    (await send(rejoin.s, { kind: 'resume', ...guest.ticket! })).ticket?.id,
+  ).toBe(guest.ticket!.id)
+  await until(() => !!rejoin.room?.go)
+  expect(rejoin.room!.go).toBe(go)
+  expect(rejoin.room!.weatherPlan).toEqual(host.room!.weatherPlan)
+  expect(rejoin.room!.options.trackId).toBe('tropical-rush')
+})

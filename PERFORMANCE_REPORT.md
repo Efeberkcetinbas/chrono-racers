@@ -1,3 +1,45 @@
+# World Expansion 1.4.0 · Yerel performans
+
+19 Aralık 2026 · Chrome 159.0.8154.59 · ANGLE D3D11 · RTX 3050 6 GB Laptop · 1920 × 1080 Medium · 10 araç · RACE kamera · adaptif kalite kapalı
+
+| Pist ve yük | FPS | %1 Low | P95 ms | P99 ms | En uzun ms | 33,33 ms üstü |
+|---|---:|---:|---:|---:|---:|---:|
+| Sunset Circuit · Perfect × 10 | 85,29 | 20,64 | 18,5 | 24,5 | 115,0 | 7 |
+| Sunset Circuit · Overload × 10 | 95,81 | 32,98 | 18,3 | 24,4 | 48,4 | 2 |
+| Monaco Coast · yağmur | 121,17 | 33,90 | 18,1 | 24,3 | 109,0 | 1 |
+| Frozen Alps · kar | 91,29 | 36,20 | 18,4 | 24,4 | 36,5 | 2 |
+| Grand Prix Stadium · güneşten gün batımına | 95,19 | 38,13 | 18,3 | 24,3 | 30,6 | 0 |
+
+**Ortalama 60 FPS aşıldı. Kararlı 60 FPS sağlanmadı.** İlk seride beş koşuda da P95, 16,67 ms bütçesini aştı. Tekil uzun kareler özellikle ilk Perfect ve yağmurlu Monaco'da sürdü. Üç ayrı tarayıcı aynı GPU'da yerel ağ yarışını birlikte çizerken yaklaşık 49–51 FPS ölçüldü. Bu farklı bir yük.
+
+Her sahnede 16 saniye boyunca 1,7 saniye arayla on araca aynı anda on kez efekt verildi. Son üç satırda Overload ve Perfect dönüşümlü kullanıldı. Yeni WebGL karelerinin rAF aralıkları ölçüldü. %1 Low, en yavaş ⌈N/100⌉ aralığın ortalamasından hesaplandı. İlk seride 36–39 çizim çağrısı ve en çok 449 aktif yarış parçacığı görüldü. Atmosfer için tek çizimde 1.200 hava ve 340 su püskürtme yuvası ayrıca ayrıldı. Çözünürlük değişmedi.
+
+On pistte WebGL'e yüklenen yol tamponları tarandı. Birleşim farkı 0, dış raylar arası genişlik 10,76 m ve en küçük yatay üçgen çift alanı 0,00839 m². Ayrı geometri testlerinde 1.024 örnek üzerinden merkez, kenar ve bariyer kesişimleri denetlendi. Pist başına aynı tohum ve girişlerle Sunny, Heavy Rain ve Dynamic koşularında sıralama, skor ve bitiş zamanı eşleşti.
+
+`npm run build` ardından `node scripts/world-qa.mjs gallery` ve `node scripts/world-qa.mjs perf` çalıştırın. [Görüntüler](./docs/screenshots/v1.4/index.html) ve ham veriler yerel `docs/screenshots/v1.4/` dizinindedir. İstemci varlıkları 1,56 MB, bütçe 2,5 MB. Vite'ın Three.js paket boyutu uyarısı sürüyor.
+
+## Aynı koşullarda tekrar
+
+Sunset Circuit'te arşivlenmiş V1.3.1 üretim paketi aynı Chrome, kamera, çözünürlük, araç ve efekt ayarlarıyla ölçüldü. İlk ölçümde eski sürümün eksik sekme simgesi 404 döndürdü. Tekrarda yalnızca bu simgenin konsol hatası filtrelendi.
+
+| Koşu | FPS | %1 Low | P95 ms | P99 ms | En uzun ms | 33,33 ms üstü |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.3.1 ilk · Perfect | 88,91 | 15,27 | 24,1 | 30,3 | 327,2 | 7 |
+| 1.3.1 ilk · Overload | 87,35 | 29,61 | 24,1 | 30,2 | 42,6 | 5 |
+| 1.3.1 tekrar · Perfect | 138,34 | 27,46 | 12,2 | 18,2 | 218,0 | 5 |
+| 1.3.1 tekrar · Overload | 149,33 | 45,54 | 12,1 | 12,4 | 103,0 | 1 |
+| 1.4.0 tekrar · Perfect | 136,04 | 34,86 | 12,2 | 18,3 | 66,6 | 5 |
+| 1.4.0 tekrar · Overload | 148,01 | 71,05 | 12,1 | 12,3 | 24,5 | 0 |
+| 1.4.0 tekrar · Monaco | 153,14 | 62,10 | 12,0 | 12,3 | 24,2 | 0 |
+| 1.4.0 tekrar · Frozen Alps | 139,45 | 49,05 | 12,2 | 18,2 | 30,0 | 0 |
+| 1.4.0 tekrar · Stadium | 145,35 | 54,04 | 12,2 | 12,4 | 36,5 | 1 |
+
+Tekrarda iki sürümün P95 süreleri Sunset Circuit'te eşleşti. V1.4.0'da çizim sayısı 34'ten 37'ye çıktı. Ortalama FPS farkı Perfect'te −%1,7 ve Overload'da −%0,9. İki serinin değişkenliği bu farktan büyük. Kesin bir gerileme veya iyileşme sonucu çıkarılamaz. İkinci seride de Perfect, Frozen Alps ve Stadium için %1 Low 60'ın altında kaldı. İlk ölçümler `perf-first.json` ve `reference-first.json`, tekrarlar `perf.json` ve `reference.json` dosyalarında.
+
+---
+
+## Önceki sürümler
+
 # Chrono Racers 1.3.1 — Kare süreleri
 
 19 Aralık 2026 · Yerel dal `feature/v1.3-motorsport-polish` · V1.3 `2e5c959` → V1.3.1

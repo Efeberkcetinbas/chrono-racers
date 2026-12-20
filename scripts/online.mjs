@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 const url = process.env.GAME_URL || 'http://127.0.0.1:4174/'
 const live = url.startsWith('https:')
 const study = process.env.FIXED_PROFILE === '1' && !live
-const expected = study ? 10 : 5
+const world = process.env.WORLD_QA === '1' && !live
+const expected = study || world ? 10 : 5
 const dir =
   process.env.QA_DIR || 'docs/multiplayer/' + (live ? 'live' : 'local')
 await mkdir(dir, { recursive: true })
@@ -99,9 +100,12 @@ try {
   const code = await a.locator('.invite b').innerText()
   assert.match(code, /^[A-Z2-9]{6}$/)
   await a.getByLabel('Tur', { exact: true }).selectOption('1')
-  if (study) await a.getByLabel('Kapasite').selectOption('10')
+  if (study || world) await a.getByLabel('Kapasite').selectOption('10')
   await a.getByLabel('Bot sayısı').selectOption(String(expected - 3))
-  await a.getByLabel('Pist', { exact: true }).selectOption('neon-city')
+  await a
+    .getByLabel('Pist', { exact: true })
+    .selectOption(world ? 'tropical-rush' : 'neon-city')
+  if (world) await a.getByLabel('Hava', { exact: true }).selectOption('dynamic')
   await Promise.all(
     [b, c].map(async (p, j) => {
       await p.goto(url + '?room=' + code.toLowerCase())
@@ -167,6 +171,16 @@ try {
   await b.keyboard.press('Space')
   await shot(a, 'race')
   await shot(c, 'mobile-race')
+  if (world) {
+    for (const p of pages)
+      assert.equal(
+        await p.locator('.race-screen').getAttribute('data-weather'),
+        'sunny',
+      )
+    await a.waitForFunction(
+      () => document.querySelector('.race-screen')?.dataset.weather === 'rain',
+    )
+  }
   await b.context().setOffline(true)
   await b.waitForTimeout(1300)
   await b.context().setOffline(false)
@@ -185,6 +199,14 @@ try {
   )
   assert.equal((await read(b)).go, states[0].go)
   console.log('resumed original player')
+  if (world) {
+    for (const p of pages)
+      await p
+        .locator('.race-screen[data-weather="rain"]')
+        .waitFor({ timeout: 6000 })
+    console.log('all three in rain after reconnect')
+    await shot(b, 'weather-reconnect')
+  }
   await Promise.all(
     pages.map((p, i) =>
       p.evaluate((i) => {
@@ -276,6 +298,11 @@ try {
   await a.locator('.pit-actions .primary').click()
   await Promise.all(pages.map((p) => p.waitForSelector('.stop-button:enabled')))
   assert.notEqual((await read(a)).go, states[0].go)
+  if (world)
+    for (const p of pages)
+      await p
+        .locator('.race-screen[data-weather="sunny"]')
+        .waitFor({ timeout: 3500 })
   await a.keyboard.press('Space')
   await a.getByText('LOCKED', { exact: true }).waitFor()
   for (const p of pages) {

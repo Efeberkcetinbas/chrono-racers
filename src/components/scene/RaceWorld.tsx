@@ -5,11 +5,12 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useRef, useMemo, useEffect } from 'react'
 import * as T from 'three'
 import { VehicleModel, RaceWheels } from './VehicleModel'
-import { Circuit } from './Circuit'
+import { lazy, Suspense } from 'react'
 import { sample } from '../../game/racing/tracks'
 
 import type { RaceEngine } from '../../game/core/RaceEngine'
 import type { UserSettings, VehicleId } from '../../types/game'
+const Circuit = lazy(() => import('./Circuit'))
 const pi = Math.PI
 function NameTag({ e, name }: { e: RaceEngine; name: string }) {
   const sprite = useRef<T.Sprite>(null)
@@ -301,15 +302,17 @@ export function RaceCanvas({
       }}
       camera={{ near: 0.12, far: 100, position: [8, 14, 10] }}
     >
-      {ready && <SceneReady ready={ready} />}
-      <Formation fx={fx} s={s} />
-      <Rig e={e} s={s} fx={fx} />
-      <Circuit e={e} quality={s.quality} />
-      {fx.cars.map((c) => (
-        <Driver key={c.driver.id} fx={fx} c={c} s={s} />
-      ))}
-      <RaceWheels fx={fx} reduced={s.reducedMotion} />
-      <Particles fx={fx} s={s} />
+      <Suspense fallback={null}>
+        {ready && <SceneReady ready={ready} />}
+        <Formation fx={fx} s={s} />
+        <Rig e={e} s={s} fx={fx} />
+        <Circuit e={e} quality={s.quality} fx={fx} reduced={s.reducedMotion} />
+        {fx.cars.map((c) => (
+          <Driver key={c.driver.id} fx={fx} c={c} s={s} />
+        ))}
+        <RaceWheels fx={fx} reduced={s.reducedMotion} />
+        <Particles fx={fx} s={s} />
+      </Suspense>
     </Canvas>
   )
 }

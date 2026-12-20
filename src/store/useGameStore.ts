@@ -1,3 +1,5 @@
+import { TRACK_IDS } from '../types/game'
+import { WEATHER } from '../../shared/weather'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { CAREER_EVENTS, VEHICLES, lab } from '../config/gameConfig'
@@ -32,6 +34,7 @@ export type AppView =
   | 'results'
 const defaultRace: RaceSettings = {
   trackId: 'sunset-circuit',
+  weather: 'local',
   variation: true,
   turboRounds: false,
   botCount: 9,
@@ -197,6 +200,13 @@ export const useGameStore = create<GameStore>()(
           raceSettings: {
             ...defaultRace,
             ...(data.raceSettings ?? {}),
+            trackId: TRACK_IDS.includes(data.raceSettings?.trackId!)
+              ? data.raceSettings!.trackId
+              : defaultRace.trackId,
+            weather: WEATHER.includes(data.raceSettings?.weather!)
+              ? data.raceSettings!.weather
+              : 'local',
+            weatherPlan: undefined,
             vehicleId: sanitizeProfile(data.profile).selectedVehicle,
           },
         }

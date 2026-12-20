@@ -1,7 +1,8 @@
+import type { Weather, Sky } from './weather'
 import type { GridSlot } from '../src/game/core/RaceEngine'
 import type { Rhythm } from '../src/game/timing/TimingEngine'
 import type { RaceSettings, RoundResult, VehicleId } from '../src/types/game'
-export const VERSION = '1.2.0'
+export const VERSION = '1.4.0'
 export const ONLINE_MS = {
   BEGINNER: [50, 40, 35],
   NORMAL: [32, 25, 22],
@@ -22,6 +23,7 @@ export type Phase =
   | 'REMATCH_LOBBY'
   | 'CLOSED'
 export type Options = {
+  weather: Weather
   trackId: RaceSettings['trackId']
   laps: number
   speed: keyof typeof ONLINE_MS
@@ -31,6 +33,7 @@ export type Options = {
   turboRounds: boolean
 }
 export const defaults: Options = {
+  weather: 'local',
   trackId: 'sunset-circuit',
   laps: 3,
   speed: 'NORMAL',
@@ -68,6 +71,7 @@ export type Room = {
   code: string
   host: string
   phase: Phase
+  weatherPlan?: Sky[]
   options: Options
   members: Member[]
   grid: GridSlot[]
@@ -129,6 +133,7 @@ export type Frame = {
 export function settings(o: Options, grid: GridSlot[]): RaceSettings {
   return {
     trackId: o.trackId,
+    weather: o.weather,
     laps: o.laps,
     counterSpeed: o.speed === 'FRIENDLY' ? 'NORMAL' : o.speed,
     difficulty: o.difficulty,

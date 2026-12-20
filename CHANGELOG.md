@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — World Expansion · yerel geliştirme
+
+- Monaco Coast, Sakura Speedway, Frozen Alps, Tropical Rush, Volcano Circuit, Orbital GP ve Grand Prix Stadium eklendi. Mevcut üç pist korundu.
+- Sunny, Golden Sunset, Night Race, Heavy Rain, Foggy Morning ve Snow için yüzey, ışık, parçacık ve ses katmanları eklendi.
+- Oda sahibi sabit, rastgele veya dinamik hava seçebilir. Hava yalnızca sunumu etkiler. Yeniden bağlanma ve rövanş, sunucunun yarışa özel hava sırasını kullanır.
+- Yerel ağ protokolü 1.4.0 oldu. Canlı V1.3.1 değiştirilmedi.
+
 ## 1.3.1 — Production · 2026-12-19
 
 - [Chrono Racers 1.3.1](https://efeberkcetinbas.github.io/chrono-racers/) yayımlandı. Oyun kodu [8a41b00](https://github.com/Efeberkcetinbas/chrono-racers/commit/8a41b0043f40ace8517b30edd89f8e31af91e1f8) ve [Pages dağıtımı](https://github.com/Efeberkcetinbas/chrono-racers/actions/runs/50531329608) doğrulandı.

@@ -2,6 +2,14 @@ import * as THREE from 'three'
 import { TRACKS } from '../../config/gameConfig'
 import type { TrackId } from '../../types/game'
 
+const smoothing: Partial<Record<TrackId, number>> = {
+  'sunset-circuit': 8,
+  'desert-canyon': 38,
+  'monaco-coast': 30,
+  'tropical-rush': 26,
+  'frozen-alps': 28,
+  'grand-prix-stadium': 38,
+}
 const curves = new Map<TrackId, THREE.CatmullRomCurve3>()
 
 export function getTrackCurve(id: TrackId) {
@@ -17,11 +25,7 @@ export function getTrackCurve(id: TrackId) {
     // without opening the seam. Logical race metres remain in RaceEngine.
     curve.arcLengthDivisions = 2048
     let path = curve.getSpacedPoints(128).slice(0, -1)
-    for (
-      let i = 0;
-      i < (id === 'sunset-circuit' ? 8 : id === 'desert-canyon' ? 38 : 30);
-      i++
-    ) {
+    for (let i = 0; i < (smoothing[id] ?? 30); i++) {
       path = path.map((p, k) =>
         p
           .clone()
@@ -37,6 +41,7 @@ export function getTrackCurve(id: TrackId) {
     }
     curve = new THREE.CatmullRomCurve3(path, true, 'centripetal')
     curve.arcLengthDivisions = 4096
+    if (curves.size >= 2) curves.delete(curves.keys().next().value!)
     curves.set(id, curve)
   }
   return curve
@@ -105,11 +110,16 @@ export function buildRoadGeometry(id: TrackId) {
   return g
 }
 
+const outlines = new Map<TrackId, string>()
 export function trackPolyline(id: TrackId) {
-  return getTrackCurve(id)
+  const saved = outlines.get(id)
+  if (saved) return saved
+  const line = getTrackCurve(id)
     .getSpacedPoints(128)
     .map((p) => p.x / 1.5 + 26 + ',' + (p.z / 1.5 + 24))
     .join(' ')
+  outlines.set(id, line)
+  return line
 }
 const tables = new Map<TrackId, ReturnType<typeof trackPose>[]>()
 export function sample(
@@ -121,6 +131,7 @@ export function sample(
   let lut = tables.get(id)
   if (!lut) {
     lut = Array.from({ length: 1025 }, (_, i) => trackPose(id, i / 1024))
+    if (tables.size >= 2) tables.delete(tables.keys().next().value!)
     tables.set(id, lut)
   }
   const f = (((t % 1) + 1) % 1) * 1024,

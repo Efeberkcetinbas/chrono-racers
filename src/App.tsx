@@ -1,3 +1,4 @@
+import { labels, WEATHER, type Weather } from '../shared/weather'
 import { studio } from './game/juice/Director'
 import { useState, useEffect, lazy, Suspense } from 'react'
 import {
@@ -155,8 +156,8 @@ function Menu() {
         </p>
       </section>
       <div className="menu-badge">
-        <b>V1.3</b>
-        <span>MOTORSPORT POLISH</span>
+        <b>V1.4.0</b>
+        <span>WORLD EXPANSION</span>
       </div>
     </main>
   )
@@ -186,13 +187,32 @@ function Setup({ practice = false }: { practice?: boolean }) {
       </p>
       <div className="setup-layout">
         <div>
-          <h2>TRACK</h2>
-          <div className="track-cards">
+          <div className="world-select">
+            <h2>TRACK</h2>
+            <label>
+              WEATHER{' '}
+              <select
+                aria-label="Weather"
+                value={settings.weather ?? 'local'}
+                onChange={(event) =>
+                  update({ weather: event.target.value as Weather })
+                }
+              >
+                {WEATHER.map((w) => (
+                  <option value={w} key={w}>
+                    {labels[w]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <div className="track-cards world-grid">
             {trackIds.map((id) => (
               <button
                 key={id}
                 className={`track-card ${settings.trackId === id ? 'selected' : ''}`}
                 style={{ '--accent': TRACKS[id].accent } as React.CSSProperties}
+                aria-pressed={settings.trackId === id}
                 onClick={() => update({ trackId: id })}
               >
                 <span className="track-art">
@@ -206,7 +226,9 @@ function Setup({ practice = false }: { practice?: boolean }) {
                   </svg>
                 </span>
                 <b>{TRACKS[id].name}</b>
-                <small>{TRACKS[id].subtitle}</small>
+                <small>
+                  {TRACKS[id].length} M · {TRACKS[id].subtitle}
+                </small>
               </button>
             ))}
           </div>

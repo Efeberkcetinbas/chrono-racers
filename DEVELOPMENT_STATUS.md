@@ -1,3 +1,17 @@
+# Chrono Racers 1.4.0 — World Expansion
+
+19 Aralık 2026 · Yerel `feature/v1.4-world-expansion` · Başlangıç ve geri dönüş etiketi `checkpoint/v1.3.1-before-1.4` (`b471b1b`). [Canlı oyun](https://efeberkcetinbas.github.io/chrono-racers/) V1.3.1'de bırakıldı. GitHub Pages, Render ve ücretli planda değişiklik yok.
+
+- Quick Race ve Practice ekranlarında 10 ayrı parkur, altı sabit hava, piste özel varsayılan, rastgele seçim ve dinamik geçiş var. Eski kayıtların eksik hava alanı piste özel varsayılana dönüşür. Mevcut kariyer etkinlikleri ve ekonomi aynı kaldı.
+- Yedi yeni çevre seçilen pist için üretilir. Atmosferde renk, sis, gökyüzü, yüzey parlaklığı, ışıklar, ambiyans ve GPU parçacıkları birlikte değişir. Islak asfalt yansımaları ve far izleri stilize shader efektleridir. Ray tracing kullanılmaz.
+- Yerel protokol `1.4.0`. Sunucu oda sahibinin pist ve hava seçimini doğrular. Rastgele seçim yarış başında sunucuda yapılır. Dinamik sırada her profilde 8 saniye sabit hava ve 6 saniye geçiş vardır. İstemciler sunucunun ortak GO zamanı ve hava sırasıyla aynı evreyi hesaplar. Gelecekteki yayında istemci ve sunucu birlikte güncellenmeli.
+- Tip denetimi, 55/55 mantık ve entegrasyon testi, 12/12 Playwright testi, üretim derlemesi ve boyut denetimi geçti. Mobil testler emülasyonda yapıldı. Yerel Tropical Rush yarışında üç istemci ve yedi bot ile güneşten yağmura geçiş, yağmurda aynı kimlikle dönüş, ortak sonuç ve güneşli rövanş doğrulandı.
+- [Ekran görüntüleri](./docs/screenshots/v1.4/index.html) ve [ölçümler](./PERFORMANCE_REPORT.md) hazır. Görüntüler ve ham veriler yerel QA dizininde, Git dışında. Ortalama FPS hedefi sağlandı. 60 FPS altına düşmeyen kesintisiz akış doğrulanmadı.
+
+---
+
+## Önceki yayın
+
 # Chrono Racers 1.3.1 — Canlı sürüm
 
 19 Aralık 2026 · [Oyunu aç](https://efeberkcetinbas.github.io/chrono-racers/) · [Oyun kodu 8a41b00](https://github.com/Efeberkcetinbas/chrono-racers/commit/8a41b0043f40ace8517b30edd89f8e31af91e1f8) · [GitHub Actions 50531329608](https://github.com/Efeberkcetinbas/chrono-racers/actions/runs/50531329608)

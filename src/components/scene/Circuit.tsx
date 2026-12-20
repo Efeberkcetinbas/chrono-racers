@@ -1,3 +1,6 @@
+import { classic, district, terrain, type Piece } from './world'
+import { Atmosphere } from './Atmosphere'
+import type { Director } from '../../game/juice/Director'
 import { asphalt } from './Asphalt'
 import { useLayoutEffect, useMemo, useRef, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -10,31 +13,42 @@ import {
 } from '../../game/racing/tracks'
 import type { TrackId, Quality } from '../../types/game'
 import type { RaceEngine } from '../../game/core/RaceEngine'
-type Piece = [number, number, number, number, number, number, number, string]
+
 const shapes = {
   box: new T.BoxGeometry(),
+  peak: new T.ConeGeometry(0.5, 1, 4),
+  ring: new T.TorusGeometry(1, 0.085, 5, 24),
+  globe: new T.SphereGeometry(0.5, 18, 12),
   rock: new T.DodecahedronGeometry(0.62),
   cone: new T.CylinderGeometry(0.13, 0.56, 1, 7),
 }
+const lit = new T.MeshBasicMaterial()
 const matte = new T.MeshLambertMaterial({ flatShading: true })
 function Batch({
   rows,
   shape = 'box',
   wave = false,
+  light = false,
   engine,
 }: {
   rows: Piece[]
   shape?: keyof typeof shapes
   wave?: boolean
+  light?: boolean
   engine: RaceEngine
 }) {
   const ref = useRef<T.InstancedMesh>(null)
   const dummy = useMemo(() => new T.Object3D(), [])
   function place(t: number, initial = false) {
     const m = ref.current!
-    rows.forEach(([x, y, z, w, h, l, a, c], i) => {
+    rows.forEach(([x, y, z, w, h, l, a, c, pitch = 0, roll = 0], i) => {
       dummy.position.set(x, y, z)
-      dummy.rotation.set(0, a + (wave ? 0.36 * Math.sin(t * 6 + i) : 0), 0)
+      dummy.rotation.set(
+        pitch,
+        a + (wave ? 0.36 * Math.sin(t * 6 + i) : 0),
+        roll,
+        'YXZ',
+      )
       dummy.scale.set(w, h, l)
       dummy.updateMatrix()
       m.setMatrixAt(i, dummy.matrix)
@@ -53,7 +67,7 @@ function Batch({
   return (
     <instancedMesh
       ref={ref}
-      args={[shapes[shape], matte, rows.length]}
+      args={[shapes[shape], light ? lit : matte, rows.length]}
       frustumCulled={false}
     />
   )
@@ -65,8 +79,9 @@ function dressing(id: TrackId, q: Quality) {
     trees: Piece[] = [],
     rocks: Piece[] = [],
     flags: Piece[] = []
+  const original = classic(id)
   const white = '#fff7e7',
-    red = night ? '#fa3999' : '#ff3c36',
+    red = night ? '#fa3999' : original ? '#ff3c36' : TRACKS[id].accent,
     cool = night ? '#19ddff' : '#e9f2ea'
   function piece(
     t: number,
@@ -99,7 +114,7 @@ function dressing(id: TrackId, q: Quality) {
         flags,
       )
     }
-    if (i % 4 === 0)
+    if (original && i % 4 === 0)
       for (const bank of [1, -1]) {
         const lane = bank * ((bank === 1 ? 9.4 : 12.4) + ((i * 7) % 11) * 0.55),
           s = 1 + (i % 7) * 0.23
@@ -171,7 +186,7 @@ function dressing(id: TrackId, q: Quality) {
         }
       }
   }
-  for (let i = 0; i < (q === 'LOW' ? 35 : 112); i++) {
+  for (let i = 0; original && i < (q === 'LOW' ? 35 : 112); i++) {
     const a = i * 2.4,
       r = Math.sqrt((i * 47) % 113) * 1.43
     if (
@@ -264,7 +279,13 @@ function dressing(id: TrackId, q: Quality) {
       piece(0, side * 4.72, j * 0.5 + 0.3, 0.49, 0.11, 0.68, cool)
     piece(0, side * 2.25, 3.52, 4.55, 0.09, 0.28, red)
   }
-  return { boxes, trees, rocks, flags }
+  return {
+    boxes,
+    trees,
+    rocks,
+    flags,
+    ...district(id, boxes, rocks, trees, flags),
+  }
 }
 // Baked contact shadows and theme-specific terrain stay on a single ground plane.
 function landscape(id: TrackId, data: ReturnType<typeof dressing>) {
@@ -280,7 +301,8 @@ function landscape(id: TrackId, data: ReturnType<typeof dressing>) {
   let seed = 17
   const rand = () =>
     (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296
-  if (night) {
+  if (!classic(id)) terrain(g, id, rand)
+  else if (night) {
     g.fillStyle = '#5a7bbc35'
     for (let k = -64; k < 64; k += 2) {
       g.fillRect(k, -64, 0.04, 128)
@@ -293,7 +315,7 @@ function landscape(id: TrackId, data: ReturnType<typeof dressing>) {
     for (let k = -90; k < 90; k += 4) g.fillRect(k, -90, 2, 180)
     g.restore()
   }
-  for (let i = 0; i < 4700; i++) {
+  for (let i = 0; classic(id) && i < 4700; i++) {
     g.fillStyle = sand
       ? i % 2
         ? '#aa582426'
@@ -379,10 +401,19 @@ function Sign({ e, t, label }: { e: RaceEngine; t: number; label: string }) {
     </mesh>
   )
 }
-export function Circuit({ e, quality }: { e: RaceEngine; quality: Quality }) {
+export default function Circuit({
+  e,
+  quality,
+  fx,
+  reduced,
+}: {
+  e: RaceEngine
+  quality: Quality
+  fx: Director
+  reduced: boolean
+}) {
   const id = e.settings.trackId,
     track = TRACKS[id],
-    sand = id === 'desert-canyon',
     night = id === 'neon-city'
   const data = useMemo(() => dressing(id, quality), [id, quality]),
     ground = useMemo(() => landscape(id, data), [id, data]),
@@ -407,27 +438,23 @@ export function Circuit({ e, quality }: { e: RaceEngine; quality: Quality }) {
   )
   return (
     <>
-      <color attach="background" args={[track.sky]} />
-      <fog attach="fog" args={[track.sky, night ? 29 : 39, 82]} />
-      <hemisphereLight
-        args={[
-          night ? '#b1caff' : '#fff9eb',
-          night ? '#6358bf' : '#f4d09b',
-          night ? 1.93 : 1.67,
-        ]}
+      <Atmosphere
+        fx={fx}
+        ground={ground}
+        road={road}
+        map={map}
+        reduced={reduced}
       />
-      <directionalLight
-        position={[15, 28, -12]}
-        intensity={night ? 1.16 : 2.04}
-        color={sand ? '#ffe7cf' : night ? '#9cf4ff' : '#fff2d6'}
-      />
-      <mesh rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[128, 128]} />
-        <meshLambertMaterial map={ground} />
-      </mesh>
-      <mesh geometry={road}>
-        <meshStandardMaterial map={map} roughness={night ? 0.64 : 0.91} />
-      </mesh>
+      {data.peaks.length > 0 && (
+        <Batch rows={data.peaks} shape="peak" engine={e} />
+      )}
+      {data.rings.length > 0 && (
+        <Batch rows={data.rings} shape="ring" light engine={e} />
+      )}
+      {data.spheres.length > 0 && (
+        <Batch rows={data.spheres} shape="globe" engine={e} />
+      )}
+      {data.glow.length > 0 && <Batch rows={data.glow} light engine={e} />}
       <Batch rows={data.boxes} engine={e} />
 
       <Batch rows={data.trees} shape="cone" engine={e} />

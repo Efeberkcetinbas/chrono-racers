@@ -1,3 +1,4 @@
+import { TRACKS } from '../../config/gameConfig'
 import * as T from 'three'
 import type { TrackId } from '../../types/game'
 
@@ -27,7 +28,11 @@ export function asphalt(id: TrackId) {
       noise.data[k + 3] = 255
     }
   g.putImageData(noise, 0, 0)
-  const hot = night ? '#ff308b' : '#ec3836',
+  const hot = night
+      ? '#ff308b'
+      : id === 'sunset-circuit' || sand
+        ? '#ec3836'
+        : TRACKS[id].accent,
     cool = night ? '#22eaff' : '#fff9ed'
   function rect(x: number, y: number, w: number, h: number, color: string) {
     g.fillStyle = color

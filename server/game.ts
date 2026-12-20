@@ -1,3 +1,4 @@
+import { forecast } from '../shared/weather'
 import { createServer } from 'node:http'
 import {
   randomBytes,
@@ -136,6 +137,7 @@ export function host(config: Config) {
     r.phase = rematch ? 'REMATCH_LOBBY' : 'LOBBY'
     r.go = 0
     r.raceId = ''
+    delete r.weatherPlan
     r.notice = notice
     delete r.result
     delete g.engine
@@ -342,6 +344,11 @@ export function host(config: Config) {
           )
         g.engine = makeRace(r)
         r.raceId = g.engine.raceId
+        r.weatherPlan = forecast(
+          r.options.trackId,
+          r.options.weather,
+          randomInt(0x1000000),
+        )
         r.phase = 'LOADING'
         r.notice = ''
         g.deadline = t + 30000

@@ -1,3 +1,9 @@
+import {
+  forecast,
+  weatherAt,
+  weatherState,
+  type Conditions,
+} from '../../../shared/weather'
 import { Vector3 } from 'three'
 import { lab, tuning } from '../../config/gameConfig'
 import type { RaceEngine } from '../core/RaceEngine'
@@ -86,10 +92,19 @@ export class Director {
   private pending = new Set<RaceEntrant>()
   private due = Infinity
   private pausedLink = false
+  readonly sky: Conditions
   constructor(
     public e: RaceEngine,
     private sound: (kind: SoundKind) => void,
   ) {
+    const cfg = e.settings
+    this.sky = weatherAt(
+      weatherState(
+        cfg.weatherPlan ??
+          forecast(cfg.trackId, cfg.weather, cfg.seed ?? Date.now()),
+      ),
+      e.time,
+    )
     this.cars = e.entrants.map((d) => new CarFX(d))
     this.player = this.cars[e.entrants.indexOf(e.player)]
   }
@@ -194,6 +209,7 @@ export class Director {
   update(rank: RaceEntrant[], net?: OnlineView) {
     const e = this.e,
       p = e.player
+    weatherAt(this.sky, e.time)
     this.now = Number.isFinite(e.go) ? e.now - e.go : -1
     if (!Number.isFinite(this.now) || this.now < 0 || p.dnf || p.finished)
       return

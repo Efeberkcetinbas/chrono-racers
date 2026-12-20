@@ -1,3 +1,4 @@
+import { labels } from '../../shared/weather'
 import { Director, studio } from '../game/juice/Director'
 import { Studio, studioSettings } from './Studio'
 import { useState, useEffect, useRef } from 'react'
@@ -324,6 +325,12 @@ export function Race({
       )
       if (now - last >= 66 || e.finished || last < 0) {
         last = now
+        const weather = fx.sky.mix < 0.5 ? fx.sky.from : fx.sky.to
+        if (el.dataset.weather !== weather) {
+          el.dataset.weather = weather
+          write('weather-readout', labels[weather])
+        }
+        audio.weather(fx.sky)
         write('velocity', Math.round(speed * 3.6))
         write(
           'engine-status',
@@ -601,6 +608,7 @@ export function Race({
             />
           ))}
         </svg>
+        <span className="weather-readout" />
       </div>
       <div className="event-tag" />
       <div className="streak" />

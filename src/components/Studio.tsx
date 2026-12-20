@@ -1,3 +1,4 @@
+import { WEATHER, labels, type Weather } from '../../shared/weather'
 import { useState } from 'react'
 import { audio } from '../game/audio/AudioEngine'
 import { TRACKS, VEHICLES } from '../config/gameConfig'
@@ -7,8 +8,10 @@ export function studioSettings(base: RaceSettings): RaceSettings {
   const q = new URLSearchParams(location.search)
   const track = q.get('track') as TrackId,
     car = q.get('car') as VehicleId
+  const weather = q.get('weather') as Weather
   return {
     ...base,
+    weather: WEATHER.includes(weather) ? weather : base.weather,
     mode: 'QUICK',
     botCount: 9,
     laps: 5,
@@ -21,7 +24,14 @@ export function Studio({ fx }: { fx: Director }) {
   const [grid, all] = useState(false)
   const cfg = fx.e.settings
   const change = (track: string, car: string) =>
-    location.assign('?lab&studio&track=' + track + '&car=' + car)
+    location.assign(
+      '?lab&studio&track=' +
+        track +
+        '&car=' +
+        car +
+        '&weather=' +
+        (cfg.weather ?? 'local'),
+    )
   return (
     <details className="studio" open>
       <summary>MOTORSPORT LAB</summary>
@@ -44,6 +54,26 @@ export function Studio({ fx }: { fx: Director }) {
         {Object.entries(VEHICLES).map(([k, t]) => (
           <option key={k} value={k}>
             {t.name}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Weather"
+        value={cfg.weather ?? 'local'}
+        onChange={(ev) =>
+          location.assign(
+            '?lab&studio&track=' +
+              cfg.trackId +
+              '&car=' +
+              cfg.vehicleId +
+              '&weather=' +
+              ev.target.value,
+          )
+        }
+      >
+        {WEATHER.map((w) => (
+          <option key={w} value={w}>
+            {labels[w]}
           </option>
         ))}
       </select>

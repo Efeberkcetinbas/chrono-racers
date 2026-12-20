@@ -1,3 +1,5 @@
+import { TRACK_IDS } from '../src/types/game'
+import { WEATHER } from '../shared/weather'
 import { z } from 'zod'
 const name = z
   .string()
@@ -17,7 +19,8 @@ const code = z
 const id = z.string().uuid(),
   n = z.number().int().positive()
 const options = z.strictObject({
-  trackId: z.enum(['sunset-circuit', 'desert-canyon', 'neon-city']),
+  trackId: z.enum(TRACK_IDS),
+  weather: z.enum(WEATHER),
   laps: n.max(5),
   speed: z.enum(['BEGINNER', 'NORMAL', 'FRIENDLY', 'EXPERT', 'EXTREME']),
   max: n.min(2).max(10),

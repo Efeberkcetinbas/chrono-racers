@@ -1,3 +1,12 @@
+import type { Conditions, Sky } from '../../../shared/weather'
+const atmosphereTone: Record<Sky, [number, number, number]> = {
+  sunny: [2450, 0.85, 0.085],
+  sunset: [960, 2, 0.128],
+  night: [3650, 5, 0.11],
+  rain: [5400, 0.48, 0.67],
+  fog: [285, 3.2, 0.21],
+  snow: [720, 1.7, 0.29],
+}
 import { cue, motor, sr, type SoundKind } from './synthesis'
 export { effects, type SoundKind } from './synthesis'
 import { renderScore } from './score'
@@ -292,7 +301,37 @@ class AudioEngine {
       )
     this.loops.get('ambience')!.g.gain.setTargetAtTime(0.08 + v * 0.017, t, 0.2)
   }
+  private breeze?: { filter: BiquadFilterNode; gain: GainNode }
+  // Reuse the continuous wind buffer. A parallel band adds soft surf, wind or rain
+  // without spending a voice or touching the engine and music paths.
+  weather(s: Conditions) {
+    const src = this.loops.get('ambience')?.src,
+      ctx = this.ctx
+    if (!src || !ctx) return
+    if (!this.breeze) {
+      const filter = ctx.createBiquadFilter(),
+        gain = ctx.createGain()
+      filter.type = 'bandpass'
+      gain.gain.value = 0
+      src.connect(filter).connect(gain).connect(this.channels.ambience)
+      this.breeze = { filter, gain }
+    }
+    const { filter, gain } = this.breeze,
+      a = atmosphereTone[s.from],
+      b = atmosphereTone[s.to],
+      t = ctx.currentTime
+    filter.frequency.setTargetAtTime(a[0] + (b[0] - a[0]) * s.mix, t, 0.16)
+    filter.Q.setTargetAtTime(a[1] + (b[1] - a[1]) * s.mix, t, 0.16)
+    gain.gain.setTargetAtTime(
+      (a[2] + (b[2] - a[2]) * s.mix) * (0.92 + 0.08 * Math.sin(t * 2.4)),
+      t,
+      0.13,
+    )
+  }
   stopDrive() {
+    this.breeze?.filter.disconnect()
+    this.breeze?.gain.disconnect()
+    this.breeze = undefined
     for (const key of ['stem0', 'stem1', 'stem2', 'rival']) this.fade(key)
     this.gear = 0
     this.failure = this.shifted = this.surge = -2

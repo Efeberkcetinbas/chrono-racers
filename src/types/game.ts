@@ -1,4 +1,17 @@
-export type TrackId = 'sunset-circuit' | 'desert-canyon' | 'neon-city'
+import type { Weather, Sky } from '../../shared/weather'
+export const TRACK_IDS = [
+  'sunset-circuit',
+  'desert-canyon',
+  'neon-city',
+  'monaco-coast',
+  'sakura-speedway',
+  'frozen-alps',
+  'tropical-rush',
+  'volcano-circuit',
+  'orbital-gp',
+  'grand-prix-stadium',
+] as const
+export type TrackId = (typeof TRACK_IDS)[number]
 export type VehicleId =
   'rookie' | 'storm' | 'bull' | 'apex' | 'phantom-gt' | 'nova-x'
 export type CounterSpeed = 'BEGINNER' | 'NORMAL' | 'EXPERT' | 'EXTREME'
@@ -78,6 +91,8 @@ export interface RaceEntrant {
   }
 }
 export interface RaceSettings {
+  weather?: Weather
+  weatherPlan?: Sky[]
   variation?: boolean
   turboRounds?: boolean
   trackId: TrackId

@@ -1,3 +1,5 @@
+import { TRACK_IDS } from '../types/game'
+import { WEATHER, SKIES } from '../../shared/weather'
 import { io, type Socket } from 'socket.io-client'
 import {
   VERSION,
@@ -140,6 +142,19 @@ export class Connection {
     })
     s.on('removed', (reason: string) => this.forget(reason))
     s.on('room', (r: Room) => {
+      if (
+        !TRACK_IDS.includes(r?.options?.trackId) ||
+        !WEATHER.includes(r?.options?.weather) ||
+        (r.raceId &&
+          (!Array.isArray(r.weatherPlan) ||
+            !r.weatherPlan.length ||
+            r.weatherPlan.length > 6 ||
+            !r.weatherPlan.every((w) => SKIES.includes(w))))
+      ) {
+        this.error = 'Pist veya hava verisi geçersiz.'
+        this.notify()
+        return
+      }
       if (this.room?.raceId !== r.raceId) {
         this.frames = []
         this.count = this.total = this.lost = 0

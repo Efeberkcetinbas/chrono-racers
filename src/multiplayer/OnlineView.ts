@@ -29,11 +29,19 @@ export class OnlineView extends RaceEngine {
     public initial: Room,
     id: string,
   ) {
-    super(settings(initial.options, initial.grid), DEFAULT_UPGRADES(), 0, {
-      slots: initial.grid,
-      ms: ONLINE_MS[initial.options.speed],
-      grace: GRACE,
-    })
+    super(
+      {
+        ...settings(initial.options, initial.grid),
+        weatherPlan: initial.weatherPlan,
+      },
+      DEFAULT_UPGRADES(),
+      0,
+      {
+        slots: initial.grid,
+        ms: ONLINE_MS[initial.options.speed],
+        grace: GRACE,
+      },
+    )
     this.index = initial.grid.findIndex((x) => x.id === id)
     this.sorted = [...this.entrants]
     this.go = Infinity

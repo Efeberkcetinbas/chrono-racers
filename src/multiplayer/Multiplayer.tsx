@@ -1,3 +1,4 @@
+import { WEATHER, labels, type Weather } from '../../shared/weather'
 import {
   useEffect,
   useState,
@@ -250,7 +251,11 @@ function Lobby({
         >
           {values.map((v) => (
             <option key={v} value={v}>
-              {k === 'trackId' ? TRACKS[v as TrackId].name : v}
+              {k === 'trackId'
+                ? TRACKS[v as TrackId].name
+                : k === 'weather'
+                  ? labels[v as Weather]
+                  : v}
             </option>
           ))}
         </select>
@@ -316,6 +321,7 @@ function Lobby({
             </div>
             <div className="pit-options">
               {choice('Pist', 'trackId', Object.keys(TRACKS))}
+              {choice('Hava', 'weather', [...WEATHER])}
               {choice('Tur', 'laps', range(1, 5))}
               {choice('Sayaç', 'speed', Object.keys(ONLINE_MS))}
               {choice('Kapasite', 'max', range(Math.max(2, r.grid.length), 10))}
