@@ -27,6 +27,7 @@ export function defaultProfile(): PlayerProfile {
       language: 'tr',
       quality: 'MEDIUM',
       adaptiveQuality: true,
+      radio: 0,
       cameraMode: 'RACE',
       cameraShake: true,
       screenFlash: true,
@@ -91,6 +92,9 @@ export function sanitizeProfile(input: unknown): PlayerProfile {
     settings: {
       ...base.settings,
       ...(data.settings ?? {}),
+      radio: Number.isFinite(data.settings?.radio)
+        ? Math.max(0, Math.min(1, data.settings!.radio))
+        : 0,
       intensity: Number.isFinite(data.settings?.intensity)
         ? Math.min(1.5, Math.max(0, data.settings!.intensity))
         : 1,

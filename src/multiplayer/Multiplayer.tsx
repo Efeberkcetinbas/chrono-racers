@@ -24,6 +24,9 @@ import {
 } from '../../shared/protocol'
 import type { TrackId, VehicleId } from '../types/game'
 import './friends.css'
+import { Honours } from '../components/Honours'
+import { Classification } from './GrandPrix'
+import './grandprix.css'
 
 const roomQuery = () =>
   new URLSearchParams(location.search).get('room')?.toUpperCase() ?? ''
@@ -229,7 +232,11 @@ function Lobby({
   id: string
   leave: () => void
 }) {
-  const o = r.options,
+  const [edit, setEdit] = useState(0)
+  const gp = r.series,
+    locked = !!gp?.locked,
+    leg = locked ? gp.index : gp?.schedule[edit] ? edit : 0
+  const o = gp?.schedule[leg] ?? r.options,
     me = r.members.find((x) => x.id === id)!,
     host = r.host === id
   const [copied, setCopied] = useState(''),
@@ -244,7 +251,8 @@ function Lobby({
       setManual(value)
     }
   }
-  const patch = (p: Partial<Options>) => act({ kind: 'settings', patch: p })
+  const patch = (p: Partial<Options>) =>
+    act({ kind: 'settings', patch: p, leg })
   const choice = (
     label: string,
     k: keyof Options,
@@ -255,7 +263,7 @@ function Lobby({
         {label}
         <select
           aria-label={label}
-          disabled={!host}
+          disabled={!host || locked}
           value={String(o[k])}
           onChange={(ev) =>
             patch({
@@ -282,7 +290,10 @@ function Lobby({
   const range = (a: number, b: number) =>
     Array.from({ length: b - a + 1 }, (_, i) => i + a)
   const canStart =
-    r.grid.length >= 2 && r.members.every((m) => m.connected && m.ready)
+    (locked ||
+      (r.grid.length >= 2 &&
+        !gp?.schedule.some((x) => x.bots + r.members.length < 2))) &&
+    r.members.every((m) => m.connected && m.ready)
   const cycle = (direction: number) => {
     const vehicleId =
       cars[(cars.indexOf(me.vehicleId) + direction + cars.length) % cars.length]
@@ -294,7 +305,7 @@ function Lobby({
   }
   return (
     <main className="friends pit">
-      <div className="pit-page">
+      <div className="pit-page gp-page">
         <header className="pit-top">
           <div>
             <div className="pit-label">CHRONO RACERS　/　PRIVATE</div>
@@ -321,19 +332,81 @@ function Lobby({
         {manual && (
           <input readOnly value={manual} onFocus={(e) => e.target.select()} />
         )}
+        <div className="calendar">
+          <select
+            aria-label="Format"
+            disabled={!host || locked}
+            value={gp?.schedule.length ?? 1}
+            onChange={(ev) => {
+              setEdit(0)
+              act({
+                kind: 'format',
+                count: Number(ev.target.value) as 1 | 3 | 5 | 10,
+              })
+            }}
+          >
+            <option value="1">Single Race</option>
+            {[3, 5, 10].map((n) => (
+              <option key={n} value={n}>
+                {n} Race Championship
+              </option>
+            ))}
+          </select>
+          {gp && (
+            <nav aria-label="Calendar">
+              {gp.schedule.map((x, i) => (
+                <button
+                  title={TRACKS[x.trackId].name}
+                  disabled={locked}
+                  aria-pressed={i === leg}
+                  key={i}
+                  onClick={() => setEdit(i)}
+                >
+                  {String(i + 1).padStart(2, '0')}
+                </button>
+              ))}
+            </nav>
+          )}
+          {host && !locked && (
+            <button
+              className="shuffle"
+              onClick={() => {
+                setEdit(0)
+                act({
+                  kind: 'format',
+                  count: (gp?.schedule.length ?? 3) as 3 | 5 | 10,
+                  random: true,
+                })
+              }}
+            >
+              ⤨　RANDOM CHAMPIONSHIP
+            </button>
+          )}
+        </div>
         <div className="pit-main">
           <section className="pit-settings">
             <header>
-              <b>{TRACKS[o.trackId].name}</b>
+              <b>
+                {gp && <em>R{leg + 1}　</em>}
+                {TRACKS[o.trackId].name}
+              </b>
               <small>{TRACKS[o.trackId].length} M</small>
             </header>
             <Preview id={o.trackId} car={me.vehicleId} style={me.cosmetics} />
             <div className="car-choice">
-              <button aria-label="Önceki araç" onClick={() => cycle(-1)}>
+              <button
+                disabled={locked}
+                aria-label="Önceki araç"
+                onClick={() => cycle(-1)}
+              >
                 ‹
               </button>
               <b>{VEHICLES[me.vehicleId].name}</b>
-              <button aria-label="Sonraki araç" onClick={() => cycle(1)}>
+              <button
+                disabled={locked}
+                aria-label="Sonraki araç"
+                onClick={() => cycle(1)}
+              >
                 ›
               </button>
             </div>
@@ -354,7 +427,7 @@ function Lobby({
             <label className="turbo-line">
               <input
                 type="checkbox"
-                disabled={!host}
+                disabled={!host || locked}
                 checked={o.turboRounds}
                 onChange={(e) => patch({ turboRounds: e.target.checked })}
               />{' '}
@@ -405,7 +478,7 @@ function Lobby({
                   <strong className={!m || m.ready ? 'is-ready' : ''}>
                     {!m || m.ready ? 'READY' : 'NOT READY'}
                   </strong>
-                  {host && m && m.id !== id && (
+                  {host && !locked && m && m.id !== id && (
                     <button
                       aria-label={m.name + ' çıkar'}
                       onClick={() => act({ kind: 'kick', id: g.id })}
@@ -418,10 +491,33 @@ function Lobby({
             })}
             <p>
               {(!canStart && r.notice) ||
-                (r.grid.length < 2
-                  ? 'Arkadaşını davet et veya bir bot ekle.'
-                  : 'Oda dolduğunda yeni pilot bir botun yerini alır.')}
+                (gp
+                  ? locked
+                    ? 'Takvim kilitli. Tekrar hazır olun.'
+                    : 'Her yarış için yukarıdan bir etap seçin. Her etapta en az iki araç gerekli.'
+                  : r.grid.length < 2
+                    ? 'Arkadaşını davet et veya bir bot ekle.'
+                    : 'Oda dolduğunda yeni pilot bir botun yerini alır.')}
             </p>
+            {gp && (
+              <div className="gp-route">
+                {gp.schedule.map((stage, i) => (
+                  <button
+                    key={i}
+                    disabled={locked}
+                    onClick={() => setEdit(i)}
+                    aria-pressed={i === leg}
+                  >
+                    <span>R{i + 1}</span>
+                    <b>{TRACKS[stage.trackId].name}</b>
+                    <small>{labels[stage.weather]}</small>
+                    <small>
+                      {stage.laps}L · {stage.bots} BOT
+                    </small>
+                  </button>
+                ))}
+              </div>
+            )}
           </section>
         </div>
         <footer className="pit-actions">
@@ -464,6 +560,7 @@ function Podium({
   r: Room
   leave: () => void
 }) {
+  if (r.series) return <Classification r={r} l={l} leave={leave} />
   const result = r.result!,
     slot = (id: string) => r.grid.find((x) => x.id === id)!
   return (
@@ -534,6 +631,7 @@ function Podium({
             </tbody>
           </table>
         </div>
+        <Honours items={result.awards} grid={r.grid} />
         <footer className="pit-actions">
           <button
             className="button primary"
@@ -566,12 +664,14 @@ function Track({
   const [view] = useState(() => new OnlineView(l, r, id))
   const [done, setDone] = useState(!!r.result)
   const [mounted, setMounted] = useState(false)
+  const hasResult = !!r.result
   useEffect(() => {
-    if (r.result) {
-      const timer = setTimeout(() => setDone(true), 2600)
+    if (hasResult) {
+      // A backgrounded tab may not receive animation frames.
+      const timer = setTimeout(() => setDone(true), 16000)
       return () => clearTimeout(timer)
     }
-  }, [r.result])
+  }, [hasResult])
   const loading = ['LOADING', 'SYNCING'].includes(r.phase)
   const me = r.members.find((m) => m.id === id)
   useEffect(() => {

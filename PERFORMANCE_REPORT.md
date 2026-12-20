@@ -1,4 +1,19 @@
-# V1.4.1 · Yayın kontrolü
+# V1.5.0 · Grand Prix performans kontrolü
+
+20 Aralık 2026 · Yerel production build, RTX 3050 Laptop 6 GB, Chrome / ANGLE D3D11, Grand Prix Stadium, 1920 × 1080 Medium, Race Camera, adaptif kalite kapalı. Her değer V1.4.1 → V1.5.0 sırasıyla verildi. Aynı seed, 10 farklı araç, 16 saniyede tüm gruba 10 Perfect / Overload. Bunlar tek istemcide yarış sırasında ölçüldü. Podyum ve tekrar oynatma ölçüme dahil değil.
+
+| Hava | Ort. FPS | %1 Low FPS | P95 ms | P99 ms | En uzun ms |
+|---|---:|---:|---:|---:|---:|
+| Yağmur | 102,08 → 87,57 | 19,09 → 17,07 | 18,2 → 18,3 | 24,2 → 24,4 | 169,7 → 199,9 |
+| Kar | 109,24 → 96,77 | 41,24 → 39,29 | 18,2 → 18,2 | 18,4 → 24,2 | 30,1 → 30,4 |
+| Gece | 105,16 → 88,44 | 41,71 → 36,21 | 18,2 → 18,4 | 18,4 → 24,4 | 30,4 → 30,5 |
+| Yağmur, önce V1.5 çalıştırıldı | 75,19 → 91,41 | 15,50 → 17,40 | 24,3 → 18,3 | 30,4 → 24,4 | 290,8 → 187,7 |
+
+İlk ölçümde üç ortalama da düştü. En uzun yağmur karesi iki sürümde de ilk 10 kare içindeydi. Ters sırada sonuç değişti. Yağmurda kalıcı bir fark kanıtlanmadı. Kar ve gecede P99 artışı tek koşuda gözlendi. Ortalama 60 FPS aşıldı, %1 Low 60 FPS sağlanmadı. Çözünürlük ve efekt bütçesi aynı. En yüksek çizim çağrısı sayıları her iki sürümde 36 / 40 / 40.
+
+Özet için 4096 karelik Float32 tamponu (10 araçta 1.507.328 bayt) ve en çok 96 olay ayrılır. En fazla 12,5 Hz örnekleme ve son kare alınır. Bu sınır yalnızca kayıt verisini kapsar. Yeniden oynatım aynı WebGL tuvalinde ayrı bir görsel durum kullanır. Görüntüler, olaylar ve video ağ paketlerine eklenmez. Ham ölçümler yerel `docs/screenshots/v1.5/{before,after,rain-141,rain-150}/perf.json` dosyalarında.
+
+## V1.4.1 · Yayın kontrolü
 
 RTX 3050 Laptop 6 GB, Chrome / ANGLE D3D11, Grand Prix Stadium, RACE, 1920 × 1080 Medium. Adaptif kalite kapalı. Her satırda aynı 10 farklı araç, aynı sırayla 16 saniyede 10 eşzamanlı Overload / Perfect patlaması. Her çift önce 673aa74, sonra tam boy bildirim ön hazırlığı denemesini gösterir.
 

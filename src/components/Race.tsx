@@ -1,3 +1,7 @@
+import { Highlights, reelDuration } from '../game/juice/Highlights'
+import { Radio } from '../game/audio/Radio'
+import { CAMERAS, type CameraMode } from '../types/game'
+import './broadcast.css'
 import { labels } from '../../shared/weather'
 import { Director, studio } from '../game/juice/Director'
 import { Studio, studioSettings } from './Studio'
@@ -53,6 +57,12 @@ export function Race({
     f.intensity = s.intensity
     return f
   })
+  const [film, setFilm] = useState<Director>()
+  const [watching, setWatching] = useState(false)
+  const [targets, setTargets] = useState<string[]>([])
+  const [subject, follow] = useState('')
+  const [camera, choose] = useState<CameraMode>('TV BROADCAST')
+  const skip = useRef(() => {})
   const root = useRef<HTMLElement>(null)
   const press = (timestamp: number) => {
     if (net && !root.current!.querySelector<HTMLElement>('.pause')!.hidden)
@@ -128,6 +138,11 @@ export function Race({
       lastPower = '',
       lastCombo = -1,
       lastStreak = -1
+    const reel = new Highlights(fx),
+      radio = new Radio(s.radio * s.master, q('radio-line'))
+    let watchingNow = false,
+      active = '',
+      finished = false
     audio.setMusic('RACE')
     const tick = (now: number) => {
       if (e.phase === 'PAUSED') {
@@ -163,6 +178,29 @@ export function Race({
       const hideLights = e.round > 0 && e.time > 0.35
       if (countdown.hidden !== hideLights) countdown.hidden = hideLights
       fx.update(rank, net)
+      reel.record(rank)
+      radio.update(fx, pos === 1)
+      if (net && !e.finished && (p.finished || p.dnf)) {
+        if (!watchingNow) {
+          watchingNow = true
+          setWatching(true)
+          q('pause').hidden = true
+          fx.camera = 'TV BROADCAST'
+        }
+        if (now - last >= 66) {
+          const running = rank.filter((d) => !d.dnf && !d.finished)
+          const ids = running.map((d) => d.id)
+          const available = ids.join(',')
+          if (active !== available) {
+            active = available
+            setTargets(ids)
+          }
+          if (!fx.focus || fx.focus.driver.dnf || fx.focus.driver.finished) {
+            fx.focus = fx.cars.find((c) => c.driver === running[0])
+            follow(fx.focus?.driver.id ?? '')
+          }
+        }
+      }
       fx.stats.voices = audio.activeSources
       const alert = fx.now < fx.groupUntil ? fx.group : ''
       if (alert !== lastGroup) {
@@ -441,15 +479,22 @@ export function Race({
         if (player.kerb > 0.4 && speed > 8) audio.tone('kerb')
         if (Math.abs(player.drift) > 0.047) audio.tone('tyres')
         const preview = demo && fx.now - player.at < 1250
+        const heard = fx.focus?.driver ?? p
         audio.drive(
-          p.vehicleId,
-          preview ? Math.max(5, 17 + player.power * 23) : speed,
-          demo ? 0 : p.overloadPenalty,
+          heard.vehicleId,
+          preview ? Math.max(5, 17 + player.power * 23) : heard.currentSpeed,
+          demo ? 0 : heard.overloadPenalty,
           e.round > 1 && nearest < 4,
           (final && !!e.round) || (demo && fx.now - fx.final < 5000),
         )
       }
       if (e.finished) {
+        q('pause').hidden = true
+        el.classList.add('at-flag')
+        if (watchingNow) setWatching(false)
+        fx.focus = undefined
+        fx.camera = e.photo && !s.reducedMotion ? 'TRACKSIDE' : undefined
+        if (e.photo) el.classList.add('photo')
         const won = e.winnerIds.includes(p.id)
         audio.stopDrive()
         audio.tone('finish')
@@ -472,24 +517,89 @@ export function Race({
                 .join(' + ')
             : won
               ? 'YOU WIN'
-              : rank[0].name + ' WINS') +
+              : e.winnerIds.length
+                ? rank[0].name + ' WINS'
+                : 'NO FINISHERS') +
             (e.photo ? '  /  ' + e.gap.toFixed(2) + ' ms' : ''),
         )
-        timer = window.setTimeout(
-          () =>
-            demo
-              ? location.reload()
-              : net
-                ? showResults?.()
-                : finishRace(e.raceId, rank, e.time),
-          1850,
-        )
+        const finish = () => {
+          if (finished) return
+          finished = true
+          clearTimeout(timer)
+          cancelAnimationFrame(raf)
+          audio.stopDrive()
+          if (demo) location.reload()
+          else if (net) showResults?.()
+          else finishRace(e.raceId, rank, e.time)
+        }
+        skip.current = finish
+        timer = window.setTimeout(() => {
+          const shots = reel.shots()
+          if (!shots.length || demo) {
+            finish()
+            return
+          }
+          const playback = reel.playback()
+          setFilm(playback)
+          el.classList.add('in-replay')
+          const start = performance.now()
+          let current = -1,
+            heard = -Infinity
+          const play = (at: number) => {
+            if (finished) return
+            const t = Math.max(0, at - start)
+            if (t >= reelDuration) {
+              finish()
+              return
+            }
+            const pos = (t * shots.length) / reelDuration,
+              i = Math.floor(pos),
+              shot = shots[i]
+            reel.seek(playback, shot, pos - i, i !== current)
+            el.dataset.weather =
+              playback.sky.mix < 0.5 ? playback.sky.from : playback.sky.to
+            if (i !== current) {
+              current = i
+              if (s.reducedMotion) playback.camera = 'RACE'
+              write('shot-name', shot.kind)
+              write(
+                'shot-angle',
+                playback.focus!.driver.name + '   /   ' + playback.camera,
+              )
+              el.dataset.camera = playback.camera
+            }
+            if (at - heard > 66) {
+              const d = playback.focus!.driver
+              audio.drive(
+                d.vehicleId,
+                d.currentSpeed,
+                d.overloadPenalty,
+                false,
+                false,
+                false,
+              )
+              audio.weather(playback.sky)
+              heard = at
+            }
+            q('reel-progress').style.transform =
+              'scaleX(' + t / reelDuration + ')'
+            raf = requestAnimationFrame(play)
+          }
+          play(start)
+        }, 1500)
         return
       }
       raf = requestAnimationFrame(tick)
     }
     function key(ev: KeyboardEvent) {
-      if (ev.repeat) return
+      if (ev.repeat || ev.target instanceof HTMLSelectElement) return
+      if (e.finished) {
+        if (ev.code === 'Space' || ev.code === 'Escape') {
+          ev.preventDefault()
+          skip.current()
+        }
+        return
+      }
       if (ev.code === 'Space') {
         ev.preventDefault()
         press(ev.timeStamp)
@@ -506,6 +616,8 @@ export function Race({
       el.classList.remove('grid-warm')
       cancelAnimationFrame(raf)
       clearTimeout(timer)
+      radio.stop()
+      skip.current = () => {}
       removeEventListener('keydown', key)
       document.removeEventListener('visibilitychange', hidden)
       audio.stopDrive()
@@ -520,14 +632,63 @@ export function Race({
     <main
       ref={root}
       className={
-        net
-          ? 'screen race-screen net-race ' + (names ? 'tags-on' : '')
-          : 'screen race-screen'
+        'screen race-screen' +
+        (net ? ' net-race' : '') +
+        (names ? ' tags-on' : '') +
+        (watching ? ' spectating' : '') +
+        (film ? ' in-replay' : '')
       }
     >
       <div className="race-canvas">
-        <RaceCanvas fx={fx} e={e} s={s} ready={ready} />
+        <RaceCanvas fx={film ?? fx} e={film?.e ?? e} s={s} ready={ready} />
       </div>
+      <div className="radio-line" hidden />
+      <div className="broadcast">
+        <header>
+          <b>●　REPLAY</b>　 RACE HIGHLIGHTS
+        </header>
+        <section>
+          <small className="shot-angle" />
+          <strong className="shot-name" />
+          <i className="reel-progress" />
+        </section>
+        <button onClick={() => skip.current()}>SKIP　›</button>
+      </div>
+      {watching && (
+        <div className="spectator">
+          <b>{e.player.dnf ? 'DNF' : 'FINISH'}　/　SPECTATOR</b>
+          <select
+            aria-label="Follow driver"
+            value={subject}
+            onChange={(ev) => {
+              const id = ev.target.value
+              follow(id)
+              fx.focus = fx.cars.find((c) => c.driver.id === id)
+              fx.cut++
+            }}
+          >
+            {targets.map((id) => (
+              <option key={id} value={id}>
+                {e.entrants.find((x) => x.id === id)?.name}
+              </option>
+            ))}
+          </select>
+          <select
+            aria-label="Spectator camera"
+            value={camera}
+            onChange={(ev) => {
+              const a = ev.target.value as CameraMode
+              choose(a)
+              fx.camera = a
+              fx.cut++
+            }}
+          >
+            {CAMERAS.map((a) => (
+              <option key={a}>{a}</option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="wind-lines" />
       <div className="flash" />
       {demo && <Studio fx={fx} />}
@@ -673,6 +834,20 @@ export function Race({
           <button className="button primary" onClick={pause}>
             RESUME
           </button>
+          {net && !watching && (
+            <button
+              className="button"
+              onClick={() => {
+                void net.link.act({
+                  kind: 'retire',
+                  raceId: net.initial.raceId,
+                })
+                pause()
+              }}
+            >
+              RETIRE & SPECTATE
+            </button>
+          )}
           <button className="button" onClick={exitRace}>
             {net ? 'LEAVE ROOM' : 'QUIT TO MENU'}
           </button>

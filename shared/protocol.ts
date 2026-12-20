@@ -3,7 +3,7 @@ import type { Weather, Sky } from './weather'
 import type { GridSlot } from '../src/game/core/RaceEngine'
 import type { Rhythm } from '../src/game/timing/TimingEngine'
 import type { RaceSettings, RoundResult, VehicleId } from '../src/types/game'
-export const VERSION = '1.4.1'
+export const VERSION = '1.5.0'
 export const ONLINE_MS = {
   BEGINNER: [50, 40, 35],
   NORMAL: [32, 25, 22],
@@ -55,7 +55,23 @@ export type Member = {
   loaded: boolean
 }
 export type Ticket = { code: string; id: string; token: string }
+export type Award = { title: string; ids: string[] }
+export type Standing = GridSlot & {
+  points: number
+  places: number[]
+  perfect: number
+  passes: number
+  place: number
+}
+export type Series = {
+  schedule: Options[]
+  index: number
+  locked: boolean
+  table: Standing[]
+  scored: string[]
+}
 export type Result = {
+  awards: Award[]
   winners: string[]
   photo: boolean
   rows: {
@@ -70,6 +86,7 @@ export type Result = {
   }[]
 }
 export type Room = {
+  series?: Series
   code: string
   host: string
   phase: Phase
@@ -106,7 +123,9 @@ export type Act =
   | ({ kind: 'resume' } & Ticket)
   | { kind: 'ready'; ready: boolean }
   | { kind: 'car'; vehicleId: VehicleId; cosmetics?: Cosmetics }
-  | { kind: 'settings'; patch: Partial<Options> }
+  | { kind: 'format'; count: 1 | 3 | 5 | 10; random?: boolean }
+  | { kind: 'retire' | 'next'; raceId: string }
+  | { kind: 'settings'; patch: Partial<Options>; leg?: number }
   | { kind: 'kick'; id: string }
   | { kind: 'loaded'; raceId: string }
   | { kind: 'start' | 'leave' | 'lobby' | 'rematch' }

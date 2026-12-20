@@ -254,6 +254,8 @@ export class OnlineView extends RaceEngine {
       d.overloadPenalty = c[7] + (b[7] - c[7]) * u
     }
     if (r.result) {
+      for (const d of this.entrants)
+        if (d.finished) d.visualDistance = d.totalDistance
       this.finished = true
       this.phase = 'RACE_FINISHED'
       this.winnerIds = r.result.winners

@@ -94,7 +94,7 @@ export class RaceEngine {
   ) {
     this.settings = {
       ...settings,
-      botCount: Math.max(1, Math.min(9, settings.botCount)),
+      botCount: Math.max(online ? 0 : 1, Math.min(9, settings.botCount)),
       laps: Math.max(1, Math.min(5, settings.laps)),
     }
     this.seed = settings.seed ?? Date.now()
@@ -365,9 +365,20 @@ export class RaceEngine {
     const rank = this.ranking,
       ids = rank.map((e) => e.id),
       old = this.rankingIds
-    if (this.online) {
-      for (const [i, e] of rank.entries())
-        if (!e.dnf) e.stats.overtakes += Math.max(0, old.indexOf(e.id) - i)
+    for (let i = 0; i < rank.length; i++) {
+      const car = rank[i]
+      if (car.dnf) continue
+      if (this.round > 1 && !car.finished && i + 1 > (car.worstPlace ?? 1))
+        car.worstPlace = i + 1
+      if (this.online || !car.human) {
+        const before = old.indexOf(car.id)
+        if (before > i) {
+          let gain = before - i
+          for (const other of rank)
+            if (other.dnf && old.indexOf(other.id) < before) gain--
+          car.stats.overtakes += Math.max(0, gain)
+        }
+      }
     }
     const gain = old.indexOf('player') - ids.indexOf('player')
     if (gain !== 0) this.changes++
@@ -388,7 +399,7 @@ export class RaceEngine {
     ) {
       for (const e of this.entrants)
         e.boostMeters += Math.max(0, e.pulse) * fraction(s / e.boostDuration)
-      this.gap = (rank[1].finishAt ?? Infinity) - this.firstFinish
+      this.gap = (rank[1]?.finishAt ?? Infinity) - this.firstFinish
       this.winnerIds = rank
         .filter((e) => (e.finishAt ?? Infinity) - this.firstFinish < 1)
         .map((e) => e.id)

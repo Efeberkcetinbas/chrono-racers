@@ -1,3 +1,4 @@
+import { awards } from '../shared/awards'
 import { RaceEngine } from '../src/game/core/RaceEngine'
 import { DEFAULT_UPGRADES } from '../src/config/gameConfig'
 import {
@@ -62,6 +63,7 @@ export function snapshot(
 }
 export function result(e: RaceEngine): Result {
   return {
+    awards: awards(e.ranking, e.winnerIds),
     winners: e.winnerIds,
     photo: e.photo,
     rows: e.ranking.map((d) => ({

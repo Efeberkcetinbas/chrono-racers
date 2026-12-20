@@ -71,6 +71,7 @@ function uploader() {
   }
 }
 function createPool(fx: Director) {
+  let cut = 0
   let activeUntil = -Infinity,
     finishTime = -1,
     now = 0
@@ -145,6 +146,11 @@ function createPool(fx: Director) {
       mesh.count = fx.stats.particles = 0
       return
     }
+    if (cut !== fx.cut) {
+      cut = fx.cut
+      for (const p of pool) p.life = 0
+      for (const emitter of emitters) emitter.last = emitter.burst = -Infinity
+    }
     // The race clock freezes at the flag, but the victory particles keep moving.
     if (fx.e.finished && finishTime < 0) finishTime = performance.now()
     now = fx.now + (finishTime < 0 ? 0 : performance.now() - finishTime)
@@ -201,7 +207,7 @@ function createPool(fx: Director) {
     }
     fx.cars.forEach((c, i) => {
       if (!c.visible || !Number.isFinite(now)) return
-      const own = c === fx.player,
+      const own = c === (fx.focus ?? fx.player),
         dist = c.pos.distanceToSquared(camera.position)
       if (!own && dist > 1600) return
       const lod =

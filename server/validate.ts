@@ -48,7 +48,17 @@ export const schema = z.discriminatedUnion('kind', [
     ...appearance,
     vehicleId: z.enum(VEHICLE_IDS),
   }),
-  z.strictObject({ kind: z.literal('settings'), patch: options.partial() }),
+  z.strictObject({
+    kind: z.literal('format'),
+    count: z.union([z.literal(1), z.literal(3), z.literal(5), z.literal(10)]),
+    random: z.boolean().optional(),
+  }),
+  z.strictObject({ kind: z.enum(['retire', 'next']), raceId: id }),
+  z.strictObject({
+    kind: z.literal('settings'),
+    patch: options.partial(),
+    leg: z.number().int().min(0).max(9).optional(),
+  }),
   z.strictObject({ kind: z.literal('kick'), id }),
   z.strictObject({ kind: z.literal('loaded'), raceId: id }),
   z.strictObject({ kind: z.enum(['start', 'leave', 'lobby', 'rematch']) }),

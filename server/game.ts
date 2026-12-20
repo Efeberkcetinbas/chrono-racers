@@ -1,3 +1,4 @@
+import { calendar, score } from './series'
 import { forecast } from '../shared/weather'
 import { createServer } from 'node:http'
 import {
@@ -237,7 +238,8 @@ export function host(config: Config) {
         secret.seq = 0
         return enter(s, g, m, secret)
       }
-      if (!lobby(r)) return error('Yarış başladı. Lobiye dönüşü bekleyin.')
+      if (r.series?.locked || !lobby(r))
+        return error('Yarış başladı. Lobiye dönüşü bekleyin.')
       if (r.members.length >= r.options.max) return error('Oda dolu.')
       if (
         r.members.some(
@@ -263,6 +265,12 @@ export function host(config: Config) {
         r.notice = 'Yeni pilot için bir bot çıkarıldı.'
         r.members.forEach((x) => (x.ready = false))
       }
+      if (r.series) {
+        for (const o of r.series.schedule)
+          o.bots = Math.min(o.bots, o.max - r.members.length)
+        r.options = r.series.schedule[0]
+        r.members.forEach((x) => (x.ready = false))
+      }
       const sec = { token: token(), expires: Infinity, seq: 0, locked: 0 }
       g.secrets.set(m.id, sec)
       return enter(s, g, m, sec)
@@ -278,6 +286,19 @@ export function host(config: Config) {
     g.idle = t
     if (a.kind === 'leave') {
       remove(g, id)
+      return {}
+    }
+    if (a.kind === 'retire') {
+      const d = g.engine?.entrants.find((x) => x.id === id)
+      if (
+        !d ||
+        d.finished ||
+        d.dnf ||
+        a.raceId !== r.raceId ||
+        !['RACING', 'RACE_FINISHING'].includes(r.phase)
+      )
+        return error('Yarış geçersiz.')
+      d.dnf = true
       return {}
     }
     if (a.kind === 'stop') {
@@ -311,14 +332,52 @@ export function host(config: Config) {
       publish(g)
       return {}
     }
+    const gp = r.series
+    if (a.kind === 'next' && r.phase !== 'RESULTS')
+      return error('Geçersiz etap.')
+    if (r.phase === 'RESULTS' && gp && gp.index + 1 < gp.schedule.length) {
+      if (a.kind === 'ready') {
+        m.ready = a.ready
+        publish(g)
+        return {}
+      }
+      if (
+        a.kind !== 'next' ||
+        a.raceId !== r.raceId ||
+        id !== r.host ||
+        !r.members.every((x) => x.connected && x.ready)
+      )
+        return error('Sonraki yarış için tüm pilotlar hazır olmalı.')
+      r.options = gp.schedule[++gp.index]
+      reset(g, '', true)
+      refreshGrid(r)
+      r.members.forEach((x) => (x.ready = true))
+    }
     if (a.kind === 'lobby' || a.kind === 'rematch') {
-      if (r.phase === 'RESULTS') reset(g, '', true)
+      if (r.phase === 'RESULTS') {
+        if (gp) {
+          if (id !== r.host) return error('Oda sahibini bekleyin.')
+          gp.locked = false
+          gp.index = 0
+          gp.scored = []
+          gp.table = []
+          r.options = gp.schedule[0]
+        }
+        reset(g, '', true)
+      }
       if (!lobby(r)) return error('Yarış henüz bitmedi.')
       m.ready = a.kind === 'rematch'
       publish(g)
       return {}
     }
     if (!lobby(r)) return error('Yarış sırasında ayarlar değiştirilemez.')
+    if (
+      gp?.locked &&
+      a.kind !== 'ready' &&
+      a.kind !== 'start' &&
+      a.kind !== 'next'
+    )
+      return error('Şampiyona kadrosu ve takvimi kilitli.')
     if (a.kind === 'ready') m.ready = a.ready
     else if (a.kind === 'car') {
       m.vehicleId = a.vehicleId
@@ -326,21 +385,48 @@ export function host(config: Config) {
       m.ready = false
     } else {
       if (id !== r.host) return error('Bu işlem yalnızca oda sahibine açık.')
-      if (a.kind === 'settings') {
-        const o = { ...r.options, ...a.patch }
-        if (o.max < r.members.length || o.bots + r.members.length > o.max)
+      if (a.kind === 'format') {
+        if (a.count === 1) delete r.series
+        else {
+          r.series = calendar(
+            r.options,
+            a.count,
+            a.random,
+            randomInt(0x1000000),
+          )
+          r.options = r.series.schedule[0]
+        }
+        r.members.forEach((x) => (x.ready = false))
+      } else if (a.kind === 'settings') {
+        const leg = a.leg ?? 0,
+          src = gp ? gp.schedule[leg] : leg === 0 ? r.options : undefined
+        if (!src) return error('Geçersiz yarış.')
+        const o = { ...src, ...a.patch }
+        if (
+          o.max < r.members.length ||
+          o.bots + r.members.length > o.max ||
+          gp?.schedule.some(
+            (x, i) => i !== leg && x.bots + r.members.length > o.max,
+          )
+        )
           return error('Pilot ve bot sayısı kapasiteyi aşıyor.')
-        r.options = o
+        if (gp) {
+          gp.schedule[leg] = o
+          for (const x of gp.schedule) x.max = o.max
+          r.options = gp.schedule[gp.index]
+        } else r.options = o
         r.notice = 'Ayarlar değişti. Tekrar hazır olun.'
         r.members.forEach((x) => (x.ready = false))
       } else if (a.kind === 'kick') {
         if (a.id === id || !g.secrets.has(a.id)) return error('Geçersiz pilot.')
         remove(g, a.id, true)
         return {}
-      } else if (a.kind === 'start') {
+      } else if (a.kind === 'start' || (a.kind === 'next' && gp?.locked)) {
         if (
           !r.members.every((x) => x.connected && x.ready) ||
-          r.grid.length < 2
+          (!gp?.locked &&
+            (r.grid.length < 2 ||
+              gp?.schedule.some((x) => x.bots + r.members.length < 2)))
         )
           return error(
             'En az iki araç ve tüm pilotların hazır olması gerekiyor.',
@@ -394,6 +480,7 @@ export function host(config: Config) {
         }
         if (![...g.secrets.values()].every((x) => x.socket && syncOK(x.socket)))
           continue
+        if (r.series) r.series.locked = true
         r.phase = 'COUNTDOWN'
         r.go = t + 3500
         e.go = r.go
@@ -404,6 +491,8 @@ export function host(config: Config) {
       if (e.finished) {
         r.phase = 'RESULTS'
         r.result = result(e)
+        score(r)
+        if (r.series) for (const m of r.members) m.ready = m.connected
         g.idle = t
         io.to(r.code).emit(
           'frame',

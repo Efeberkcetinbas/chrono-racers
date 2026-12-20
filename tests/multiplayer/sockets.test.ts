@@ -12,6 +12,7 @@ import {
 } from '../../shared/protocol'
 import { once } from 'node:events'
 import { setTimeout as sleep } from 'node:timers/promises'
+import { score } from '../../server/series'
 const origin = 'http://127.0.0.1:4174'
 let game: ReturnType<typeof host>,
   url: string,
@@ -171,6 +172,81 @@ it.each([
   },
   12000,
 )
+it.each([3, 5, 10] as const)(
+  'completes %i races in one locked room, only scores once',
+  async (n) => {
+    const group = await players(2, 1),
+      [a, b] = group,
+      room = game.games.get(a.ticket!.code)!.room
+    expect((await send(b.s, { kind: 'format', count: n })).error).toBeTruthy()
+    expect((await send(a.s, { kind: 'format', count: 4 })).error).toBeTruthy()
+    expect(await send(a.s, { kind: 'format', count: n, random: true })).toEqual(
+      {},
+    )
+    expect(new Set(room.series!.schedule.map((x) => x.trackId)).size).toBe(n)
+    await send(a.s, {
+      kind: 'settings',
+      leg: 1,
+      patch: { laps: 1, bots: 2, weather: 'snow', speed: 'FRIENDLY' },
+    })
+    await start(group)
+    const outsider = connect()
+    for (let i = 0; i < n; i++) {
+      const id = room.raceId
+      if (i === 0) {
+        expect(
+          (
+            await send(outsider.s, {
+              kind: 'join',
+              name: 'Guest',
+              code: room.code,
+            })
+          ).error,
+        ).toBeTruthy()
+        expect(await send(b.s, { kind: 'retire', raceId: id })).toEqual({})
+        expect((await send(b.s, stop(id))).error).toBeTruthy()
+      }
+      if (i === 1)
+        expect(room.options).toMatchObject({
+          weather: 'snow',
+          bots: 2,
+          speed: 'FRIENDLY',
+        })
+      t += 500000
+      game.step()
+      await until(() =>
+        group.every(
+          (p) => p.room?.phase === 'RESULTS' && p.room?.raceId === id,
+        ),
+      )
+      expect(a.room!.series).toEqual(b.room!.series)
+      const gp = room.series!
+      expect(gp.scored.length).toBe(i + 1)
+      const points = JSON.stringify(gp.table)
+      score(room)
+      game.step()
+      expect(JSON.stringify(gp.table)).toBe(points)
+      expect(gp.table.find((x) => x.id === b.ticket!.id)!.places[0]).toBe(0)
+      expect((await send(b.s, { kind: 'next', raceId: id })).error).toBeTruthy()
+      if (i + 1 === n) break
+      expect((await send(a.s, { kind: 'rematch' })).error).toBeTruthy()
+      expect(await send(a.s, { kind: 'next', raceId: id })).toEqual({})
+      expect(room.raceId).not.toBe(id)
+      for (const c of group)
+        await send(c.s, { kind: 'loaded', raceId: room.raceId })
+      game.step()
+      game.step()
+      t = room.go + 200
+      game.step()
+      if (i === 4) await sleep(1050)
+    }
+    expect(room.series!.table.every((x) => x.places.length === n)).toBe(true)
+    expect(await send(a.s, { kind: 'rematch' })).toEqual({})
+    expect(room.series!.table).toEqual([])
+    expect(room.series!.locked).toBe(false)
+  },
+  15000,
+)
 it('validates host, grid capacity, names, membership, bot displacement and cleanup', async () => {
   const [a, b] = await players(2, 9),
     s = a.s,
@@ -235,6 +311,30 @@ it('rejects false identity, scores, duplicate input, timestamps and floods', asy
   expect((await send(s, stop(id))).result?.value).toBe(63)
   expect((await send(s, stop(id, t, 1, 2))).error).toBeTruthy()
   expect((await send(s, stop(id))).error).toContain('sık')
+})
+it('keeps points through a GP host handover and rotates the returning ticket', async () => {
+  const pair = await players(2, 1),
+    [a, b] = pair
+  await send(a.s, { kind: 'format', count: 3 })
+  const { id } = await start(pair)
+  t += 80000
+  game.step()
+  await until(() => !!b.room?.result)
+  const table = b.room!.series!.table
+  a.s.disconnect()
+  await until(() => b.room!.host === b.ticket!.id)
+  const c = connect()
+  await until(() => c.count >= 3)
+  const reply = await send(c.s, { kind: 'resume', ...a.ticket! })
+  expect(reply.ticket!.token).not.toEqual(a.ticket!.token)
+  await until(() => !!c.room?.result)
+  expect(c.room!.series!.table).toEqual(table)
+  expect((await send(c.s, { kind: 'next', raceId: id })).error).toBeTruthy()
+  await send(c.s, { kind: 'ready', ready: true })
+  expect(await send(b.s, { kind: 'next', raceId: id })).toEqual({})
+  await until(() => c.room?.phase === 'LOADING')
+  expect(c.room!.series!.table).toEqual(table)
+  expect((await send(b.s, { kind: 'next', raceId: id })).error).toBeTruthy()
 })
 it('migrates host, rejects bad credentials, restores driver, expires stale sessions as DNF', async () => {
   const group = await players(2),

@@ -77,7 +77,7 @@ function Formation({ fx, s }: { fx: Director; s: UserSettings }) {
       const clear = T.MathUtils.smoothstep(near, 14, 46)
       const target =
         d.lane * 1.07 * (1 - 0.8 * clear) + clear * 0.86 * Math.sin(t * pi * 6)
-      c.lane = T.MathUtils.lerp(c.lane, target, ease)
+      if (!fx.replay) c.lane = T.MathUtils.lerp(c.lane, target, ease)
       // Never shrink the reserved corridor faster than the gap allows.
       const margin = clear * 4.5
       c.lane = T.MathUtils.clamp(
@@ -90,7 +90,7 @@ function Formation({ fx, s }: { fx: Director; s: UserSettings }) {
       c.visible =
         !d.dnf &&
         (c.pos.distanceToSquared(camera.position) < 2304 ||
-          d === e.player ||
+          d === (fx.focus ?? fx.player).driver ||
           e.finished)
       c.turn = T.MathUtils.lerp(c.turn, Math.sin(b - a), ease)
       c.kerb =
@@ -127,7 +127,7 @@ function Driver({ fx, c, s }: { fx: Director; c: CarFX; s: UserSettings }) {
     g.rotation.y = c.yaw + c.drift
     marker.current!.visible = e.finished
       ? e.winnerIds.includes(d.id)
-      : d === e.player
+      : !fx.replay && d === (fx.focus ?? fx.player).driver
     marker.current!.position.y = 1.36 + 0.042 * Math.sin(e.time * 6)
   }, -1)
   return (
@@ -168,6 +168,9 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
       pos: new T.Vector3(),
       zoom: 1,
       init: false,
+      cut: -1,
+      station: NaN,
+      side: new T.Vector3(),
       dt: 0,
       frames: 0,
       res: 1,
@@ -184,20 +187,29 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
     return () => gl.domElement.removeEventListener('wheel', zoom)
   }, [gl, v])
   useFrame((_, dt) => {
-    const d = e.finished ? e.ranking[0] : e.player,
+    const focus = fx.focus ?? fx.player
+    const d = e.finished ? e.ranking[0] : focus.driver,
       id = e.settings.trackId,
       t = d.visualDistance / e.trackLength
-    sample(id, t, e.finished ? d.lane : fx.player.lane, v.p)
+    const angle = sample(id, t, e.finished ? d.lane : focus.lane, v.p)
+    const mode =
+      fx.camera ??
+      (!e.round &&
+      !s.reducedMotion &&
+      e.go - e.now > 1750 &&
+      Number.isFinite(e.go)
+        ? 'HELICOPTER'
+        : s.cameraMode)
     sample(id, t + 0.018, 0, v.ahead)
-    const age = fx.now - fx.player.at
+    const age = fx.now - focus.at
     const motion = s.reducedMotion ? 0 : fx.intensity
     const pulse =
       motion *
       Math.max(
-        envelope(age, 570) * Math.max(0, fx.player.power),
+        envelope(age, 570) * Math.max(0, focus.power),
         envelope(fx.now - fx.pulse, 600),
       )
-    const fail = fx.player.power < 0 ? motion * envelope(age, 670) : 0
+    const fail = focus.power < 0 ? motion * envelope(age, 670) : 0
     const pass = motion * envelope(fx.now - fx.pass, 610)
     const wide = motion * envelope(fx.now - fx.battle, 2350)
     const beat =
@@ -208,23 +220,58 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
     fx.stats.textures = info.memory.textures
     fx.stats.frame = info.render.frame
     const factor =
-      e.finished && !s.reducedMotion
-        ? 0.63
-        : s.cameraMode === 'OVERVIEW'
-          ? 1.7
-          : 1
+      e.finished && !s.reducedMotion ? 0.63 : mode === 'OVERVIEW' ? 1.7 : 1
     const zoom = v.zoom * factor * (size.width / size.height < 1 ? 1.47 : 1)
     const energy = s.reducedMotion
       ? 0
       : Math.max(0, d.currentSpeed - d.baseSpeed) / 30
-    v.p.lerp(v.ahead, e.finished ? 0 : 0.46)
-    v.p.y = -0.66
-    v.pos
-      .set(8.3 + pass * 0.63, fx.height, 10.3)
-      .multiplyScalar(zoom * (1 + energy * 0.06))
-      .add(v.p)
+    if (v.cut !== fx.cut) {
+      v.cut = fx.cut
+      v.init = false
+      v.station = NaN
+    }
+    const special = mode !== 'RACE' && mode !== 'OVERVIEW'
+    if (special) {
+      v.p.y = 0.48
+      const x = Math.sin(angle),
+        z = Math.cos(angle)
+      if (mode === 'HELICOPTER') {
+        v.pos.set(4, 27, 6.2).multiplyScalar(zoom).add(v.p)
+      } else if (mode === 'CHASE') {
+        v.pos
+          .set(-x * 5.8, 2.32, -z * 5.8)
+          .multiplyScalar(zoom)
+          .add(v.p)
+        v.p.lerp(v.ahead, 0.24)
+      } else if (mode === 'TRACKSIDE') {
+        if (
+          !Number.isFinite(v.station) ||
+          t > v.station + 0.019 ||
+          t < v.station - 0.068
+        ) {
+          v.station = t + 0.031
+          sample(id, v.station, focus.lane < 0 ? -4.96 : 4.96, v.side)
+          v.side.y = 2.7
+          v.init = false
+        }
+        v.pos.copy(v.side)
+      } else {
+        v.pos
+          .set(-z * 7.2 + x * 3, 5.6, x * 7.2 + z * 3)
+          .multiplyScalar(zoom)
+          .add(v.p)
+        v.p.lerp(v.ahead, 0.13)
+      }
+    } else {
+      v.p.lerp(v.ahead, e.finished ? 0 : 0.46)
+      v.p.y = -0.66
+      v.pos
+        .set(8.3 + pass * 0.63, fx.height, 10.3)
+        .multiplyScalar(zoom * (1 + energy * 0.06))
+        .add(v.p)
+    }
     const k = v.init
-      ? 1 - Math.exp(-Math.min(dt, 0.16) * (e.finished ? 3 : 7))
+      ? 1 - Math.exp(-Math.min(dt, 0.16) * (special ? 20 : e.finished ? 3 : 7))
       : 1
     cam.position.lerp(v.pos, k)
     v.aim.lerp(v.p, k)
@@ -237,7 +284,13 @@ function Rig({ e, s, fx }: { e: RaceEngine; s: UserSettings; fx: Director }) {
     const previousFov = cam.fov
     cam.fov = T.MathUtils.lerp(
       cam.fov,
-      fx.fov +
+      (mode === 'CHASE'
+        ? 59
+        : mode === 'TRACKSIDE'
+          ? 53
+          : mode === 'TV BROADCAST'
+            ? 44
+            : fx.fov) +
         (s.fovEffects && !s.reducedMotion
           ? energy * 5 +
             pulse * 10 +

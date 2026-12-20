@@ -1,3 +1,5 @@
+import { awards } from '../shared/awards'
+import { Honours } from './components/Honours'
 import { labels, WEATHER, type Weather } from '../shared/weather'
 import { studio } from './game/juice/Director'
 import { useEffect, lazy, Suspense } from 'react'
@@ -132,8 +134,8 @@ function Menu() {
         </p>
       </section>
       <div className="menu-badge">
-        <b>V1.4.1</b>
-        <span>VEHICLE & GARAGE</span>
+        <b>V1.5.0</b>
+        <span>GRAND PRIX</span>
       </div>
     </main>
   )
@@ -410,8 +412,17 @@ function Settings() {
           <SelectRow
             label="CAMERA"
             value={settings.cameraMode}
-            values={['RACE', 'OVERVIEW']}
-            onChange={(v) => update({ cameraMode: v as 'RACE' | 'OVERVIEW' })}
+            values={[
+              'RACE',
+              'OVERVIEW',
+              'HELICOPTER',
+              'TRACKSIDE',
+              'TV BROADCAST',
+              'CHASE',
+            ]}
+            onChange={(v) =>
+              update({ cameraMode: v as typeof settings.cameraMode })
+            }
           />
           <ToggleRow
             label="CAMERA SHAKE"
@@ -479,11 +490,20 @@ function Settings() {
         <section>
           <h2>AUDIO</h2>
           {(
-            ['master', 'music', 'sfx', 'engine', 'ui', 'ambience'] as const
+            [
+              'master',
+              'music',
+              'sfx',
+              'engine',
+              'ui',
+              'ambience',
+              'radio',
+            ] as const
           ).map((k) => (
             <label className="slider" key={k}>
               <span>
-                {k.toUpperCase()} <b>{Math.round(settings[k] * 100)}</b>
+                {k === 'radio' ? 'PIT RADIO · LOCAL EN' : k.toUpperCase()}{' '}
+                <b>{Math.round(settings[k] * 100)}</b>
               </span>
               <input
                 type="range"
@@ -689,6 +709,19 @@ function Results() {
             {data.player.boostMeters.toFixed(1)} M BOOST
           </small>
         </div>
+        <Honours
+          grid={data.ranking}
+          items={awards(
+            data.ranking,
+            data.ranking
+              .filter(
+                (x) =>
+                  x.finishAt != null &&
+                  x.finishAt - data.ranking[0].finishAt! < 1,
+              )
+              .map((x) => x.id),
+          )}
+        />
         <div className="result-actions">
           <Button
             className="primary"

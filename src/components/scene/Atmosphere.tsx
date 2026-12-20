@@ -338,7 +338,7 @@ function Precipitation({ fx, reduced }: { fx: Director; reduced: boolean }) {
     const u = kit.uniforms,
       s = fx.sky
     u.clockTime.value = fx.e.time * (reduced ? 0.4 : 1)
-    u.anchor.value.copy(fx.player.pos)
+    u.anchor.value.copy((fx.focus ?? fx.player).pos)
     u.wet.value = s.wet
     u.snow.value = s.snow
     u.mist.value = s.mist

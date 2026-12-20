@@ -60,6 +60,10 @@ export class Director {
   now = 0
   cars: CarFX[]
   pack = false
+  camera?: import('../../types/game').CameraMode
+  focus?: CarFX
+  cut = 0
+  replay = false
   player: CarFX
   banner = ''
   bannerUntil = 0
@@ -211,8 +215,7 @@ export class Director {
       p = e.player
     weatherAt(this.sky, e.time)
     this.now = Number.isFinite(e.go) ? e.now - e.go : -1
-    if (!Number.isFinite(this.now) || this.now < 0 || p.dnf || p.finished)
-      return
+    if (!Number.isFinite(this.now) || this.now < 0) return
     if (this.now >= this.player.recovery) this.event('recovery')
     if (studio && !net) return
     const frame = net?.link.frames.at(-1)
@@ -249,6 +252,7 @@ export class Director {
         }
       }
     }
+    if (p.dnf || p.finished) return
     if (e.lap === e.settings.laps && !this.seenFinal) {
       this.seenFinal = true
       if (!baseline) this.event('final')

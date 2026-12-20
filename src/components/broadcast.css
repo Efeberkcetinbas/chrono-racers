@@ -1,0 +1,126 @@
+.broadcast,
+.race-screen.spectating .rpm,
+.race-screen.in-replay > :not(.race-canvas, .broadcast) {
+  display: none !important;
+}
+.in-replay .broadcast {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  box-shadow: inset 0 0 10vh #06112277;
+  border-block: 3vh solid #07121f;
+  pointer-events: none;
+}
+.broadcast header,
+.broadcast section,
+.broadcast button,
+.spectator,
+.radio-line {
+  position: absolute;
+  background: #081625ed;
+  color: white;
+  text-transform: uppercase;
+  font: italic 800 clamp(17px, 2.5vh, 32px) 'Barlow Condensed';
+  padding: 0.5em 1em;
+}
+.broadcast header {
+  top: 4%;
+  left: 3%;
+  letter-spacing: 0.08em;
+}
+.broadcast header b {
+  color: #ff5852;
+}
+.broadcast section {
+  left: 3%;
+  bottom: 6%;
+  border-left: 0.36em solid #ffdc47;
+  min-width: 33vw;
+}
+.broadcast small {
+  color: #9cdfff;
+  font: 700 0.72em Inter;
+  letter-spacing: 0.1em;
+}
+.broadcast strong {
+  display: block;
+  font-size: 2em;
+  line-height: 1.08;
+}
+.broadcast i {
+  background: #51efcc;
+  height: 4px;
+  transform-origin: left;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+.broadcast button {
+  right: 3%;
+  bottom: 6%;
+  pointer-events: auto;
+  cursor: pointer;
+  border: 1px solid #fff8;
+}
+.spectator,
+.radio-line {
+  z-index: 6;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  bottom: 5%;
+  border-top: 3px solid #51efcc;
+}
+.spectator select {
+  background: #243e59;
+  border: 0;
+  color: white;
+  font: inherit;
+  padding: 6px 12px;
+  margin-left: 10px;
+  max-width: 29vw;
+}
+.spectator b {
+  color: #51efcc;
+}
+.radio-line {
+  bottom: 22%;
+  font-size: clamp(14px, 2vh, 22px);
+  pointer-events: none;
+}
+.race-screen.at-flag
+  :is(.event-tag, .rpm, .result-pop, .streak, .race-actions) {
+  display: none !important;
+}
+.race-screen.photo .flag {
+  color: #ffe566;
+  box-shadow: 0 0 0 4px #ffe566;
+  top: 9%;
+}
+.last-lap .ribbon {
+  background: linear-gradient(120deg, #07182af2 55%, #9a4414e0);
+}
+.results-screen .honours {
+  margin: 12px 0 24px;
+}
+@media (max-width: 740px) {
+  .spectator {
+    font-size: 14px;
+    padding: 6px;
+  }
+  .spectator select {
+    margin-left: 4px;
+    padding: 6px;
+  }
+  .spectator b {
+    display: block;
+  }
+  .broadcast section {
+    min-width: 55vw;
+  }
+  .broadcast strong {
+    font-size: 1.35em;
+  }
+}

@@ -42,7 +42,15 @@ export type UpgradeKey = 'engine' | 'turbo' | 'control' | 'transmission'
 export type RaceMode = 'QUICK' | 'CAREER' | 'PRACTICE'
 export type RacePhase =
   'COUNTDOWN' | 'TIMING_ACTIVE' | 'RESULT_LOCKED' | 'RACE_FINISHED' | 'PAUSED'
-export type CameraMode = 'RACE' | 'OVERVIEW'
+export const CAMERAS = [
+  'RACE',
+  'OVERVIEW',
+  'HELICOPTER',
+  'TRACKSIDE',
+  'TV BROADCAST',
+  'CHASE',
+] as const
+export type CameraMode = (typeof CAMERAS)[number]
 export type Quality = 'LOW' | 'MEDIUM' | 'HIGH' | 'ULTRA'
 
 export interface UpgradeLevels {
@@ -94,6 +102,7 @@ export interface RaceEntrant {
   streak: number
   applied?: RoundResult
   inputs: number
+  worstPlace?: number
   results: number[]
   boostMeters: number
   lastResult?: RoundResult
@@ -148,6 +157,7 @@ export interface RaceSnapshot {
   lastEvent?: string
 }
 export interface UserSettings {
+  radio: number
   ui: number
   ambience: number
   reducedMotion: boolean
