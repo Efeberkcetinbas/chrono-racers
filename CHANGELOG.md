@@ -1,12 +1,12 @@
 # Changelog
 
-## 1.5.0 — Grand Prix Experience · Yerel geliştirme
+## 1.5.0 — Grand Prix Experience · 20 Aralık 2026
 
 - Özel odalarda tek yarış veya 3, 5 ve 10 etaplık takvim, rastgele şampiyona, sunucuda puanlama ve eşitlik çözümü. Puanlar yalnızca oda belleğinde.
 - Etap sonuçları, genel sıralama, yedi istatistik ödülü, kupalı 3B podyum ve kişiselleştirilmiş araçlar.
 - 12 saniyelik atlanabilir yarış özeti, dört yeni kamera, bitiren veya yarışı bırakan pilotlar için izleyici modu. Tekrarlar ağa gönderilmez.
 - İsteğe bağlı İngilizce pit radyosu. Ayarlar → Audio → Pit Radio ile açılır. Cihazda uygun yerel ses yoksa yalnızca altyazı kullanılır.
-- Protokol 1.5.0. Canlı V1.4.1 ile uyumlu değildir. Bu dal yayınlanmadı.
+- Protokol 1.5.0. Eski sekmelerde sürüm uyuşmazlığı görülürse sayfayı yenileyin. Yarış dengesi, giriş toleransları ve yerel kayıt şeması korunuyor.
 
 ## 1.4.1 — Vehicle & Garage Expansion · 20 Aralık 2026
 

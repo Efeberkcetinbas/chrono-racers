@@ -1,13 +1,15 @@
 # Chrono Racers 1.5.0 · Grand Prix Experience
 
-Yerel dal `feature/v1.5-grand-prix` · başlangıç `5e44084` · etiket `checkpoint/v1.4.1-before-1.5`. Canlı Pages ve Render V1.4.1 olarak kaldı. Yerel oyun ve sunucu için `npm run dev:online` kullanılır.
+20 Aralık 2026 · [Oyun](https://efeberkcetinbas.github.io/chrono-racers/) · [Sunucu](https://chrono-racers-friends.onrender.com/health) · [V1.4.1 geri dönüş noktası](https://github.com/Efeberkcetinbas/chrono-racers/tree/checkpoint/v1.4.1-before-1.5) (`5e44084`).
+
+Yayın paketi `181d59b` oyun kodunu ve 1.5.0 protokolünü kullanıyor. Pages ve Render aynı main sürümünden dağıtılmalı ve gerektiğinde birlikte geri alınmalı. Yerel oyun ve sunucu için `npm run dev:online` kullanılır.
 
 - Multiplayer → Create Room → Format. Etap numarasını seçerek pist, tur, hava, sayaç, turbo ve botları düzenleyin. Kapasite ortaktır. Random Championship tekrarsız pist seçer. İlk geri sayımda kadro kilitlenir.
 - Yarış bittiğinde bağlı pilotlar sonraki etaba hazır kabul edilir. Beklemek isteyen pilot Ready durumunu iptal edebilir. Host yeni yarışı başlatınca diğer ekranlardaki tekrar kapanır. Sonuçlar sırasında host yetkisi devredilebilir. Rövanş takvimi korur ve tabloyu sıfırlar.
 - DNF sıfır puan. Ortak birinciler 25’er puan kazanır. Puan eşitse birincilikten onunculuğa kadar bitiriş sayıları karşılaştırılır. Tam eşitlikte derece paylaşılır. İstatistik ödülleri için iki katılımcı ve en az üç geçerli hamle gerekir. Genel şampiyon maç puanlarına göre belirlenir.
 - Yarış içi duraklatma menüsündeki Retire & Spectate o etap için kalıcı DNF verir. Bitirenler otomatik izleyici olur. Özeti Space, Esc veya Skip ile geçebilirsiniz.
 - `npm run check`, production build ve paket kontrolü (1,62 / 2,5 MB) geçti. 77 eski ve 8 yeni test geçti. İlk koşuda 5 saniyeyi aşan simülasyon iki işçiyle aynı zaman sınırında geçti. 15/15 Playwright senaryosu geçti (Chrome, Pixel 5 ve iPhone 13 yatay emülasyonu).
-- Soket testleri 3/5/10 etap, tekil puan, host devri, tekrar bağlanma, DNF ve rövanşı kapsar. `node scripts/grand-prix.mjs` yerel 4173 ve 3001 portlarında üç etap, iki ekran, ortak birincilik, izleyici kameraları ve tekrar sırasında yeni başlangıç sınar. Üç istemci + yedi botla tek yarışta 447 güncellemede kayıp yoktu. Yeniden bağlanan istemcinin ilk otomatik STOP isteği zaman sınırı dışında reddedildi. Eşikler değiştirilmedi.
+- Soket testleri 3/5/10 etap, tekil puan, host devri, tekrar bağlanma, DNF ve rövanşı kapsar. `node scripts/grand-prix.mjs` yerel 4173 ve 3001 portlarında üç etap, iki ekran, ortak birincilik, izleyici kameraları ve tekrar sırasında yeni başlangıç sınar. Üç istemci + yedi botla tek yarışta 447 güncellemede kayıp yoktu. Yeniden bağlanan istemcinin ilk otomatik STOP isteği zaman sınırı dışında reddedildi. Yayın öncesi yerel denemede aynı pilotun aynı turdaki eski zaman damgası reddedildi ve yeni tuş girişi kabul edildi. Eski kayıttaki ret sebebinin hangi zaman eşiği olduğu belirlenemedi. Eşikler değiştirilmedi.
 - [Performans](./PERFORMANCE_REPORT.md) · [Yerel görüntüler ve video](./docs/screenshots/v1.5/index.html). Test kayıtları Git dışında tutulur.
 
 ## Chrono Racers 1.4.1 · Vehicle & Garage Expansion

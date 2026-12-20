@@ -13,6 +13,12 @@
 
 Özet için 4096 karelik Float32 tamponu (10 araçta 1.507.328 bayt) ve en çok 96 olay ayrılır. En fazla 12,5 Hz örnekleme ve son kare alınır. Bu sınır yalnızca kayıt verisini kapsar. Yeniden oynatım aynı WebGL tuvalinde ayrı bir görsel durum kullanır. Görüntüler, olaylar ve video ağ paketlerine eklenmez. Ham ölçümler yerel `docs/screenshots/v1.5/{before,after,rain-141,rain-150}/perf.json` dosyalarında.
 
+## V1.5.0 yayın öncesi ölçüm
+
+Aynı donanımda, 1080p Medium, 10 farklı araçlı yağmur testi ve 10 eşzamanlı efekt dalgası. Yerel Chrome'da yalnızca test sırasında kayıt yönteminin giriş ve çıkışı ölçüldü. 2.570 çağrıda 191 örnek ve 13 olay, toplam 11,9 ms, P99 0,1 ms, en uzun çağrı 0,5 ms. Kayıt sırasında izlenen WebGL çizim, kaynak oluşturma ve yükleme çağrısı sayısı sıfırdı. Bu ölçüm GPU'nun toplam süresini veya sürecin toplam belleğini göstermez. Tampon 1.507.328 bayt kaldı. Kayıt kapatılmadı, kalite değiştirilmedi.
+
+Yerel üç istemcili Tropical Rush yarışında oda sahibi ayrılıp aynı pilot olarak döndü. Sunucunun hesapladığı giriş yaşı kasıtlı geciktirilen STOP için 769,6 ms (160 ms üst sınırını aştı), aynı turun yeni klavye girişi için 12,6 ms idi. İlk istek reddedildi, ikincisi kabul edildi. Kontrol tekrarında da 330,5 ms reddedildi, aynı turda 5,6 ms kabul edildi. Önceki testte yaş, jitter ve saat farkı kaydedilmediğinden o tek reddin asıl nedeni belirsiz. Saat eşitleme ve gecikme telafisi değişmedi.
+
 ## V1.4.1 · Yayın kontrolü
 
 RTX 3050 Laptop 6 GB, Chrome / ANGLE D3D11, Grand Prix Stadium, RACE, 1920 × 1080 Medium. Adaptif kalite kapalı. Her satırda aynı 10 farklı araç, aynı sırayla 16 saniyede 10 eşzamanlı Overload / Perfect patlaması. Her çift önce 673aa74, sonra tam boy bildirim ön hazırlığı denemesini gösterir.
