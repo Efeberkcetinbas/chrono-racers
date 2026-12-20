@@ -4,7 +4,13 @@ import assert from 'node:assert/strict'
 const url = process.env.GAME_URL || 'http://127.0.0.1:4174/'
 const live = url.startsWith('https:')
 const study = process.env.FIXED_PROFILE === '1' && !live
-const world = process.env.WORLD_QA === '1' && !live
+const vehicles =
+  process.env.VEHICLE_QA === '1' &&
+  ['127.0.0.1', 'localhost'].includes(new URL(url).hostname) &&
+  !live
+const world = (process.env.WORLD_QA === '1' || vehicles) && !live
+const grids = new Map()
+const models = ['orion-one', 'leviathan', 'dust-wolf']
 const expected = study || world ? 10 : 5
 const dir =
   process.env.QA_DIR || 'docs/multiplayer/' + (live ? 'live' : 'local')
@@ -76,6 +82,38 @@ try {
             },
           })
       })
+    if (vehicles)
+      await p.addInitScript((i) => {
+        const key = 'chrono-racers-profile-v1'
+        if (localStorage.getItem(key)) return
+        const selectedVehicle = ['orion-one', 'thunder-gp', 'venom-rs'][i],
+          id = ['orion-one', 'leviathan', 'dust-wolf'][i]
+        const style = {
+          number: 91 + i,
+          primary: ['#ff1923', '#ffda12', '#12bafa'][i],
+          secondary: '#ebffed',
+          finish: 'Metallic',
+          rim: '#12abcd',
+          livery: 'Team Colors',
+          wheels: 'Mesh',
+          nitro: 'Inferno',
+          trail: 'Digital Trail',
+          victory: 'Gold Particles',
+        }
+        localStorage.setItem(
+          key,
+          JSON.stringify({
+            version: 1,
+            state: {
+              profile: {
+                selectedVehicle,
+                ownedVehicles: ['rookie', selectedVehicle, id],
+                cosmetics: { [id]: style },
+              },
+            },
+          }),
+        )
+      }, i)
     pages.push(p)
     p.setDefaultTimeout(30000)
     p.on('pageerror', (e) => {
@@ -83,8 +121,33 @@ try {
       console.log('page error', e.stack?.slice(0, 480))
     })
     p.on('websocket', (ws) => {
+      if (vehicles)
+        ws.on('framereceived', ({ payload }) => {
+          if (typeof payload !== 'string') return
+          if (payload.startsWith('42["room",'))
+            grids.set(p, JSON.parse(payload.slice(2))[1].grid)
+          if (
+            payload.startsWith('42["frame",') &&
+            payload.includes('cosmetics')
+          )
+            errors.push('redundant cosmetics in frame')
+        })
       if (ws.url().includes('/socket.io/')) wires.push(ws.url().split('?')[0])
     })
+  }
+  function checkVehicles() {
+    if (!vehicles) return
+    assert.equal(grids.size, 3)
+    for (const grid of grids.values())
+      for (const [i, name] of names.entries()) {
+        const car = grid.find((s) => s.name === name)
+        assert.equal(car.vehicleId, models[i])
+        assert.equal(car.cosmetics.number, 91 + i)
+        assert.equal(car.cosmetics.nitro, 'Inferno')
+        assert.equal(car.color, car.cosmetics.primary)
+        assert.equal(car.cosmetics.wheels, 'Mesh')
+      }
+    console.log('matching models, rim, paint, nitro and numbers on all clients')
   }
   const [a, b, c] = pages
   const btn = (p, name) => p.getByRole('button', { name, exact: true })
@@ -154,14 +217,18 @@ try {
       track: el.querySelector('.ribbon>div').firstChild.textContent,
     }))
   const states = await Promise.all(pages.map(read))
+  checkVehicles()
   console.log('start', states[0])
   for (const key of ['go', 'round', 'profile', 'track', 'order'])
     assert.equal(new Set(states.map((s) => JSON.stringify(s[key]))).size, 1)
   assert.ok(states[0].go !== 'Infinity')
-  await a.keyboard.press('Space')
-  await c.locator('.stop-button').tap()
+  // Observe each short lock in its own context without waiting for the other driver.
   await Promise.all(
-    [a, c].map((p) => p.getByText('LOCKED', { exact: true }).waitFor()),
+    [a, c].map(async (p) => {
+      if (p === a) await p.keyboard.press('Space')
+      else await p.locator('.stop-button').tap()
+      await p.getByText('LOCKED', { exact: true }).waitFor({ timeout: 5000 })
+    }),
   )
   await a.keyboard.press('Escape')
   await a.locator('.pause').waitFor()
@@ -198,6 +265,7 @@ try {
     () => Number(document.querySelector('.race-screen')?.dataset.metres) > 10,
   )
   assert.equal((await read(b)).go, states[0].go)
+  checkVehicles()
   console.log('resumed original player')
   if (world) {
     for (const p of pages)
@@ -298,6 +366,7 @@ try {
   await a.locator('.pit-actions .primary').click()
   await Promise.all(pages.map((p) => p.waitForSelector('.stop-button:enabled')))
   assert.notEqual((await read(a)).go, states[0].go)
+  checkVehicles()
   if (world)
     for (const p of pages)
       await p

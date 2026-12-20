@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 — Vehicle & Garage Expansion · yerel
+
+- Mevcut altı araç yenilendi. Vortex GP, Legend 88, Stratos, Thunder GP, Leviathan, Eclipse LMP, Raptor GT, Kitsune R, Venom RS, Dust Wolf, Glacier RX, Titan X, Retro V12 ve Orion One ile toplam 20 araç oldu.
+- Dönen stüdyo, dokunmatik inceleme, yakınlaştırma, sınıf filtresi, motor sesi, araç satın alma ve yükseltmeler aynı garajda. Sahip olunan araçlarda tasarımlar otomatik kaydolur. Kilitli araçta tasarım satın alınana kadar ön izlemedir.
+- İki boya rengi, üç yüzey, altı kaplama, dört jant ve jant rengi, 1–99 numara, beş nitro, dört iz ve üç zafer efekti eklendi.
+- Yerel protokol 1.4.1. Araç ve kozmetikler oda kadrosuyla iletilir. Eşit performans korunur. Eski kayıtlara yeni araçların ilk seviyeleri ve boş tasarım alanı eklenir.
+
 ## 1.4.0 — World Expansion · yerel geliştirme
 
 - Monaco Coast, Sakura Speedway, Frozen Alps, Tropical Rush, Volcano Circuit, Orbital GP ve Grand Prix Stadium eklendi. Mevcut üç pist korundu.

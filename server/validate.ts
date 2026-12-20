@@ -1,4 +1,5 @@
-import { TRACK_IDS } from '../src/types/game'
+import { validStyle, type Cosmetics } from '../shared/cosmetics'
+import { TRACK_IDS, VEHICLE_IDS } from '../src/types/game'
 import { WEATHER } from '../shared/weather'
 import { z } from 'zod'
 const name = z
@@ -28,9 +29,13 @@ const options = z.strictObject({
   difficulty: z.enum(['EASY', 'NORMAL', 'HARD', 'EXPERT']),
   turboRounds: z.boolean(),
 })
+const appearance = {
+  vehicleId: z.enum(VEHICLE_IDS).optional(),
+  cosmetics: z.custom<Cosmetics>(validStyle).optional(),
+}
 export const schema = z.discriminatedUnion('kind', [
-  z.strictObject({ kind: z.literal('create'), name }),
-  z.strictObject({ kind: z.literal('join'), name, code }),
+  z.strictObject({ kind: z.literal('create'), ...appearance, name }),
+  z.strictObject({ kind: z.literal('join'), ...appearance, name, code }),
   z.strictObject({
     kind: z.literal('resume'),
     code,
@@ -40,14 +45,8 @@ export const schema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('ready'), ready: z.boolean() }),
   z.strictObject({
     kind: z.literal('car'),
-    vehicleId: z.enum([
-      'rookie',
-      'storm',
-      'bull',
-      'apex',
-      'phantom-gt',
-      'nova-x',
-    ]),
+    ...appearance,
+    vehicleId: z.enum(VEHICLE_IDS),
   }),
   z.strictObject({ kind: z.literal('settings'), patch: options.partial() }),
   z.strictObject({ kind: z.literal('kick'), id }),

@@ -1,3 +1,4 @@
+import { validStyle, type Cosmetics } from '../../shared/cosmetics'
 import { TRACK_IDS } from '../types/game'
 import { WEATHER } from '../../shared/weather'
 import { create } from 'zustand'
@@ -61,6 +62,7 @@ interface GameStore {
   setView: (view: AppView) => void
   updateSettings: (next: Partial<PlayerProfile['settings']>) => void
   updateRace: (next: Partial<RaceSettings>) => void
+  paintVehicle: (id: VehicleId, style: Cosmetics) => void
   buyVehicle: (id: VehicleId) => boolean
   selectVehicle: (id: VehicleId) => void
   buyUpgrade: (id: VehicleId, key: UpgradeKey) => boolean
@@ -89,6 +91,11 @@ export const useGameStore = create<GameStore>()(
         })),
       updateRace: (next) =>
         set((state) => ({ raceSettings: { ...state.raceSettings, ...next } })),
+      paintVehicle: (id, style) => {
+        const p = get().profile
+        if (!validStyle(style) || !p.ownedVehicles.includes(id)) return
+        set({ profile: { ...p, cosmetics: { ...p.cosmetics, [id]: style } } })
+      },
       buyVehicle: (id) => {
         const before = get().profile,
           after = purchaseVehicle(before, id)

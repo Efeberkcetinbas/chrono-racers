@@ -12,8 +12,29 @@ export const TRACK_IDS = [
   'grand-prix-stadium',
 ] as const
 export type TrackId = (typeof TRACK_IDS)[number]
-export type VehicleId =
-  'rookie' | 'storm' | 'bull' | 'apex' | 'phantom-gt' | 'nova-x'
+export const VEHICLE_IDS = [
+  'rookie',
+  'storm',
+  'bull',
+  'apex',
+  'phantom-gt',
+  'nova-x',
+  'vortex-gp',
+  'legend-88',
+  'stratos',
+  'thunder-gp',
+  'leviathan',
+  'eclipse-lmp',
+  'raptor-gt',
+  'kitsune-r',
+  'venom-rs',
+  'dust-wolf',
+  'glacier-rx',
+  'titan-x',
+  'retro-v12',
+  'orion-one',
+] as const
+export type VehicleId = (typeof VEHICLE_IDS)[number]
 export type CounterSpeed = 'BEGINNER' | 'NORMAL' | 'EXPERT' | 'EXTREME'
 export type Difficulty = 'EASY' | 'NORMAL' | 'HARD' | 'EXPERT'
 export type BotPersonality = 'SAFE' | 'AGGRESSIVE' | 'BALANCED' | 'COMEBACK'
@@ -50,6 +71,7 @@ export interface RoundResult extends TimingResult {
 export interface RaceEntrant {
   id: string
   name: string
+  cosmetics?: import('../../shared/cosmetics').Cosmetics
   human: boolean
   vehicleId: VehicleId
   color: string
@@ -162,6 +184,9 @@ export interface LifetimeStats {
 export interface PlayerProfile {
   version: 1
   coins: number
+  cosmetics: Partial<
+    Record<VehicleId, import('../../shared/cosmetics').Cosmetics>
+  >
   ownedVehicles: VehicleId[]
   selectedVehicle: VehicleId
   upgrades: Record<VehicleId, UpgradeLevels>

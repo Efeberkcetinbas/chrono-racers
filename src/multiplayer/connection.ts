@@ -1,4 +1,5 @@
-import { TRACK_IDS } from '../types/game'
+import { validStyle } from '../../shared/cosmetics'
+import { TRACK_IDS, VEHICLE_IDS } from '../types/game'
 import { WEATHER, SKIES } from '../../shared/weather'
 import { io, type Socket } from 'socket.io-client'
 import {
@@ -144,6 +145,12 @@ export class Connection {
     s.on('room', (r: Room) => {
       if (
         !TRACK_IDS.includes(r?.options?.trackId) ||
+        !Array.isArray(r.grid) ||
+        !r.grid.every(
+          (s) =>
+            VEHICLE_IDS.includes(s.vehicleId) &&
+            (s.cosmetics === undefined || validStyle(s.cosmetics)),
+        ) ||
         !WEATHER.includes(r?.options?.weather) ||
         (r.raceId &&
           (!Array.isArray(r.weatherPlan) ||
@@ -151,7 +158,7 @@ export class Connection {
             r.weatherPlan.length > 6 ||
             !r.weatherPlan.every((w) => SKIES.includes(w))))
       ) {
-        this.error = 'Pist veya hava verisi geçersiz.'
+        this.error = 'Pist, hava veya araç verisi geçersiz.'
         this.notify()
         return
       }

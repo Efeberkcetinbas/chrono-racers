@@ -1,0 +1,589 @@
+.atelier {
+  --line: #ffffff19;
+  --ice: #65eeff;
+  --panel: #131f30;
+  --muted: #9bafc6;
+  --cond: 'Barlow Condensed', sans-serif;
+  height: 100%;
+  background: #0b1320;
+  color: #f7fbff;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.atelier button,
+.atelier select,
+.atelier input {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.atelier button:disabled {
+  cursor: default;
+}
+.atelier button:not(.button) {
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+}
+.atelier header {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 0 2vw;
+  height: clamp(56px, 8vh, 86px);
+  border-bottom: 1px solid var(--line);
+  background: #0e1827;
+  flex: none;
+}
+.atelier h1,
+.atelier h2 {
+  font: italic 900 2rem/0.95 var(--cond);
+  margin: 0;
+  letter-spacing: -0.015em;
+}
+.atelier h1 {
+  padding-left: 20px;
+  border-left: 1px solid #5c738a;
+}
+.atelier .coin {
+  margin-left: auto;
+  background: #202b3d;
+  padding: 0.52em 0.92em;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+.gtitle {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  font: italic 900 1.38rem var(--cond);
+  letter-spacing: 0.025em;
+}
+.gtitle em {
+  color: #ff544e;
+}
+.garage-grid {
+  display: grid;
+  grid-template-columns: clamp(205px, 18vw, 320px) minmax(0, 1fr) clamp(
+      312px,
+      23vw,
+      425px
+    );
+  flex: 1;
+  min-height: 0;
+  grid-template-rows: 100%;
+}
+.garage-grid aside {
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  min-height: 0;
+  position: relative;
+  z-index: 2;
+}
+.collection {
+  padding: 0 clamp(10px, 1.1vw, 22px);
+  border-right: 1px solid var(--line);
+}
+.gh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 1.35rem 0 0.88rem;
+  font: 800 1.13rem var(--cond);
+  letter-spacing: 0.042em;
+}
+.gh small,
+.gbottom small,
+.swatchrow label,
+.gtfield,
+.collection small {
+  font:
+    700 0.64rem Inter,
+    sans-serif;
+  letter-spacing: 0.075em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+.atelier select,
+.gtfield input {
+  background: #202f43;
+  color: #f5fcff;
+  border: 1px solid #ffffff23;
+  font: 700 0.84rem Inter;
+  min-width: 0;
+  padding: 0.72em 0.8em;
+  border-radius: 6px;
+  outline-color: var(--ice);
+}
+.collection nav,
+.gscroll {
+  overflow: auto;
+  min-height: 0;
+  scrollbar-width: thin;
+  scrollbar-color: #3c536a transparent;
+}
+.collection nav {
+  margin: 1rem -0.45rem 0;
+  flex: 1;
+  padding: 0 0.22rem 1rem 0;
+}
+.atelier nav button {
+  display: flex;
+  align-items: center;
+  gap: 6%;
+  width: 100%;
+  text-align: left;
+  padding: 12px 5%;
+  border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
+  font: 800 clamp(1rem, 1.04vw, 1.32rem) var(--cond);
+  line-height: 1.1;
+}
+.atelier nav svg {
+  width: 32%;
+  max-width: 84px;
+  flex-shrink: 0;
+}
+.atelier nav button:hover {
+  background: #ffffff09;
+}
+.atelier nav button[aria-pressed='true'] {
+  border-color: transparent;
+  border-left-color: var(--ice);
+  background: linear-gradient(100deg, #1b4c5f, #1c3648);
+}
+.atelier nav small {
+  display: block;
+  margin-top: 0.35em;
+  font-size: 0.61rem;
+}
+.atelier nav button[aria-pressed='true'] small {
+  color: var(--ice);
+}
+.bay {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 48% 49%, #56738c55, transparent 65%),
+    linear-gradient(
+      #101c30 0%,
+      #253750 28%,
+      #48647b 47%,
+      #93adba 52%,
+      #253347 52.1%,
+      #141f30 78%,
+      #0a1423
+    );
+}
+.bay:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 48%;
+  background:
+    linear-gradient(90deg, #07101f4d, transparent 33% 67%, #07101f4d),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 calc(12.5% - 2px),
+      #16233947 calc(12.5% - 2px) 12.5%
+    );
+  border-bottom: 2px solid #d9feff;
+  box-shadow: 0 0 27px 5px #9cebff8a;
+}
+.bay:after {
+  content: '';
+  position: absolute;
+  top: 52%;
+  inset-inline: -40%;
+  height: 70%;
+  background:
+    linear-gradient(90deg, #9adaff14 1px, transparent 1px),
+    linear-gradient(0deg, #9adaff14 1px, transparent 1px);
+  background-size: 8% 12%;
+  transform-origin: top;
+  transform: perspective(300px) rotateX(60deg);
+  pointer-events: none;
+}
+.dais {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.gname,
+.gnumber,
+.gbottom {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+.gname {
+  top: 6%;
+  left: 6%;
+}
+.gname div {
+  font: 700 clamp(0.65rem, 0.87vw, 1rem) Inter;
+  color: var(--ice);
+  letter-spacing: 0.19em;
+}
+.gname div:before {
+  content: '';
+  display: inline-block;
+  transform: skew(-16deg);
+  width: 1.65em;
+  height: 0.76em;
+  margin-right: 0.73em;
+  background: var(--body);
+}
+.atelier h2 {
+  font-size: clamp(2.6rem, 5.3vw, 6.6rem);
+  margin-top: 0.08em;
+  text-shadow: 0 6px 24px #06111f59;
+}
+.gnumber {
+  right: 5%;
+  top: 6%;
+  font: italic 900 3.6vw/0.9 var(--cond);
+  color: #c7eafb3d;
+}
+.gbottom {
+  bottom: 4%;
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+.gbottom small {
+  color: #b0c4db;
+  font-size: clamp(0.56rem, 0.7vw, 0.78rem);
+}
+.gbottom div,
+.testfx {
+  display: flex;
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: 1rem;
+  pointer-events: auto;
+}
+.atelier .gbottom button,
+.atelier .testfx button {
+  padding: 0.72rem 1.04rem;
+  border-radius: 6px;
+  background: #101c2aab;
+  color: #cad8e6;
+  border: 1px solid #ffffff3d;
+  font: 800 0.94rem var(--cond);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.gbottom .listen i,
+.atelier .gbottom button[aria-pressed='true'],
+.atelier .testfx button[aria-pressed='true'] {
+  color: var(--ice);
+  border-color: #56efff82;
+  background: #173948;
+}
+.specs {
+  border-left: 1px solid var(--line);
+}
+.gsections {
+  display: flex;
+  flex-shrink: 0;
+}
+.atelier .gsections button {
+  flex: 1;
+  background: #0e1929;
+  font: 800 1rem var(--cond);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  padding: 1.07rem 0.25rem;
+  border-bottom: 3px solid transparent;
+}
+.atelier .gsections button[aria-pressed='true'] {
+  background: #1c2e41;
+  border-color: var(--ice);
+  color: white;
+}
+.gscroll,
+.gbuy {
+  padding: 0 clamp(16px, 1.4vw, 28px);
+}
+.gscroll {
+  flex: 1;
+  padding-bottom: 18px;
+}
+.gbuy {
+  flex: none;
+  padding-block: 1.1rem 1.45rem;
+  border-top: 1px solid var(--line);
+}
+.gbuy button {
+  font: italic 900 1.28rem var(--cond);
+  padding: 0.73rem;
+}
+.gbuy .button.selected-car {
+  filter: none;
+  opacity: 1;
+  color: #0d2932;
+  box-shadow: none;
+  background: #68edbd !important;
+}
+.atelier .car-stats {
+  padding: 0.2rem 0 1.35rem;
+  border-bottom: 1px solid var(--line);
+}
+.atelier .statbar {
+  color: #c1d1dd;
+  font-size: 0.65rem;
+}
+.atelier .statbar > i,
+.atelier .upgrade span i {
+  background: #304056;
+}
+.atelier .upgrade {
+  gap: 0.45rem;
+  padding: 0.71rem 0.6rem;
+  background: #1b293c;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.atelier .upgrade small {
+  color: #b0c2d6;
+  font-size: 0.634rem;
+  line-height: 1.34;
+}
+.atelier .upgrade span i {
+  width: 18%;
+}
+.atelier .upgrade button {
+  padding: 0.6em;
+  min-width: 62px;
+  box-shadow: none;
+  letter-spacing: 0;
+  border-radius: 4px;
+  font-size: 0.7rem;
+}
+.gtfield,
+.swatchrow {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+  align-items: center;
+}
+.gtfield select,
+.gtfield input {
+  width: 62%;
+}
+.swatchrow {
+  display: block;
+}
+.swatchrow label,
+.swatchrow > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.swatchrow > div {
+  margin-top: 8px;
+}
+.swatchrow button,
+.swatchrow input {
+  border-radius: 50%;
+  padding: 0;
+  aspect-ratio: 1;
+  width: 8%;
+  height: auto;
+}
+.swatchrow button[aria-pressed='true'] {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+.swatchrow input {
+  background: conic-gradient(red, yellow, lime, aqua, blue, magenta, red);
+  border: 0;
+}
+.swatchrow input::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+.atelier .factory {
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding: 1.15rem 0;
+}
+@media (max-width: 1060px) {
+  .garage-grid {
+    grid-template-columns: 167px minmax(0, 1fr) 266px;
+  }
+  .atelier nav button {
+    font-size: 0.93rem;
+    padding: 0.61rem 0.4rem;
+  }
+  .gname {
+    top: 4%;
+  }
+  .gnumber {
+    font-size: 2rem;
+  }
+  .gscroll,
+  .gbuy {
+    padding-inline: 0.65rem;
+  }
+  .atelier .upgrade b {
+    font-size: 0.9rem;
+  }
+  .atelier .upgrade small {
+    font-size: 0.56rem;
+  }
+  .gbottom div {
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+  }
+  .atelier .gbottom button {
+    padding: 0.55rem 0.61rem;
+    font-size: 0.75rem;
+  }
+}
+@media (max-height: 565px) and (orientation: landscape) {
+  .atelier header {
+    height: 40px;
+  }
+  .atelier h1 {
+    font-size: 1.25rem;
+  }
+  .atelier .coin,
+  .atelier .button.small {
+    padding: 0.43rem 0.65rem;
+    font-size: 0.68rem;
+  }
+  .garage-grid {
+    grid-template-columns: 20% minmax(0, 1fr) 32%;
+  }
+  .gtitle,
+  .gbottom small,
+  .collection .gh,
+  .gnumber {
+    display: none;
+  }
+  .collection {
+    padding: 7px 7px 0;
+  }
+  .collection nav {
+    margin: 0.4rem -0.3rem 0;
+  }
+  .atelier nav button {
+    padding: 0.52rem 0.17rem;
+    gap: 3%;
+    font-size: 0.84rem;
+  }
+  .gname div,
+  .collection small {
+    font-size: 0.49rem;
+  }
+  .atelier h2 {
+    font-size: 1.87rem;
+  }
+  .gbottom {
+    bottom: 2%;
+  }
+  .atelier .gbottom button,
+  .atelier .gsections button,
+  .atelier .testfx button {
+    padding: 0.4rem;
+    font-size: 0.75rem;
+  }
+  .atelier select,
+  .gtfield input {
+    font-size: 0.68rem;
+    padding: 0.45rem;
+  }
+  .gtfield {
+    font-size: 0.53rem;
+  }
+  .gbuy {
+    padding-block: 0.4rem 0.67rem;
+  }
+  .gbuy button {
+    padding: 0.36rem;
+    font-size: 1rem;
+  }
+  .gh {
+    margin: 0.6rem 0;
+    font-size: 0.89rem;
+  }
+  .atelier .car-stats {
+    padding-bottom: 0.6rem;
+  }
+  .atelier .upgrade {
+    padding: 0.3rem;
+  }
+}
+@media (orientation: portrait) and (max-width: 950px) {
+  .atelier header {
+    height: 49px;
+    gap: 0.7rem;
+  }
+  .atelier h1 {
+    font-size: 1.39rem;
+  }
+  .gtitle {
+    display: none;
+  }
+  .garage-grid {
+    grid-template-columns: 100%;
+    grid-template-rows: 36% 74px minmax(0, 1fr);
+  }
+  .bay {
+    grid-row: 1;
+  }
+  .collection {
+    grid-row: 2;
+    flex-direction: row !important;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .collection .gh,
+  .gbottom small {
+    display: none;
+  }
+  .collection nav {
+    display: flex;
+    margin: 0;
+    padding: 0;
+  }
+  .collection select {
+    width: 24%;
+    font-size: 0.7rem;
+    padding: 0.55em 0.24em;
+  }
+  .atelier nav button {
+    min-width: 130px;
+    padding: 0.46rem 0.26rem;
+    gap: 4px;
+    font-size: 0.86rem;
+  }
+  .atelier h2 {
+    font-size: 1.92rem;
+  }
+  .gname div {
+    font-size: 0.56rem;
+  }
+  .gbottom {
+    bottom: 2%;
+  }
+  .atelier .gbottom button,
+  .atelier .gsections button {
+    padding: 0.44rem 0.7rem;
+  }
+  .gbuy {
+    padding-block: 0.6rem 0.85rem;
+  }
+  .gbuy button {
+    padding: 0.39rem;
+    font-size: 1.1rem;
+  }
+  .gh {
+    margin: 0.7rem 0 0.4rem;
+  }
+}

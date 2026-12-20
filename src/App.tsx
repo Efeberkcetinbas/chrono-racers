@@ -1,27 +1,15 @@
 import { labels, WEATHER, type Weather } from '../shared/weather'
 import { studio } from './game/juice/Director'
-import { useState, useEffect, lazy, Suspense } from 'react'
-import {
-  lab,
-  PROTECTION,
-  ENGINE_MULTIPLIER,
-  CONTROL_WINDOW_BONUS,
-  TURBO_BONUS,
-  tuning,
-} from './config/gameConfig'
+import { useEffect, lazy, Suspense } from 'react'
+import { lab } from './config/gameConfig'
 import { Lab } from './components/Lab'
 import { Race } from './components/Race'
 import { history } from './game/core/telemetry'
-import {
-  TRACKS,
-  UPGRADE_COST,
-  VEHICLES,
-  CAREER_EVENTS,
-} from './config/gameConfig'
+import { TRACKS, VEHICLES, CAREER_EVENTS } from './config/gameConfig'
 import { audio } from './game/audio/AudioEngine'
 import { RaceEngine } from './game/core/RaceEngine'
 import { trackPolyline, trackPose } from './game/racing/tracks'
-import { useGameStore, vehicleOwned } from './store/useGameStore'
+import { useGameStore } from './store/useGameStore'
 import type { AppView } from './store/useGameStore'
 import type {
   CounterSpeed,
@@ -29,24 +17,12 @@ import type {
   RaceSettings,
   RaceSnapshot,
   TrackId,
-  UpgradeKey,
-  VehicleId,
 } from './types/game'
 import { ShowcaseCanvas } from './components/scene/RaceWorld'
 
 const Multiplayer = lazy(() => import('./multiplayer/Multiplayer'))
-const vehicleIds = Object.keys(VEHICLES) as VehicleId[]
+const Garage = lazy(() => import('./components/Garage'))
 const trackIds = Object.keys(TRACKS) as TrackId[]
-const upgradeMeta: Record<UpgradeKey, { name: string; desc: string }> = {
-  engine: { name: 'ENGINE', desc: 'Boost mesafesini artırır' },
-  turbo: { name: 'TURBO', desc: '95–100 aralığında ek mesafe' },
-  control: {
-    name: 'CONTROL UNIT',
-    desc: '91–100 sayım penceresini genişletir',
-  },
-  transmission: { name: 'TRANSMISSION', desc: 'Overload hız kaybını azaltır' },
-}
-
 function Button({
   children,
   onClick,
@@ -156,8 +132,8 @@ function Menu() {
         </p>
       </section>
       <div className="menu-badge">
-        <b>V1.4.0</b>
-        <span>WORLD EXPANSION</span>
+        <b>V1.4.1</b>
+        <span>VEHICLE & GARAGE</span>
       </div>
     </main>
   )
@@ -350,149 +326,6 @@ function Stepper({
           +
         </button>
       </div>
-    </div>
-  )
-}
-
-function Garage() {
-  const profile = useGameStore((s) => s.profile),
-    buy = useGameStore((s) => s.buyVehicle),
-    select = useGameStore((s) => s.selectVehicle),
-    buyUpgrade = useGameStore((s) => s.buyUpgrade),
-    [preview, setPreview] = useState<VehicleId>(profile.selectedVehicle),
-    car = VEHICLES[preview],
-    owned = vehicleOwned(profile, preview),
-    levels = profile.upgrades[preview]
-  return (
-    <Shell title="GARAGE" wide>
-      <div className="garage-layout">
-        <div className="garage-stage">
-          <ShowcaseCanvas vehicleId={preview} garage />
-          <div className="stage-copy">
-            <p>{car.className}</p>
-            <h2>{car.name}</h2>
-            <span>DRAG TO ROTATE / SCROLL TO ZOOM</span>
-          </div>
-        </div>
-        <aside className="garage-panel">
-          <div className="garage-tabs">
-            {vehicleIds.map((id) => (
-              <button
-                key={id}
-                className={preview === id ? 'active' : ''}
-                onClick={() => setPreview(id)}
-                style={{ '--car': VEHICLES[id].primary } as React.CSSProperties}
-              >
-                <i />
-                {VEHICLES[id].name}
-                <small>
-                  {profile.ownedVehicles.includes(id)
-                    ? 'OWNED'
-                    : `◆ ${VEHICLES[id].price.toLocaleString()}`}
-                </small>
-              </button>
-            ))}
-          </div>
-          <div className="car-stats">
-            <Stat label="POWER" value={car.power * 80} />
-            <Stat label="TURBO" value={35 + car.turbo * 8} />
-            <Stat label="CONTROL" value={55 + car.control * 300} />
-            <Stat label="RECOVERY" value={40 + car.reliability * 10} />
-          </div>
-          {owned ? (
-            <>
-              <Button
-                className={`primary full ${profile.selectedVehicle === preview ? 'selected-car' : ''}`}
-                disabled={profile.selectedVehicle === preview}
-                onClick={() => {
-                  select(preview)
-                  audio.tone('select')
-                }}
-              >
-                {profile.selectedVehicle === preview
-                  ? 'SELECTED'
-                  : 'SELECT VEHICLE'}
-              </Button>
-              <div className="upgrade-list">
-                {(Object.keys(upgradeMeta) as UpgradeKey[]).map((key) => {
-                  const level = levels[key],
-                    cost = UPGRADE_COST[Math.min(5, level + 1)]
-                  return (
-                    <div className="upgrade" key={key}>
-                      <div>
-                        <b>{upgradeMeta[key].name}</b>
-                        <small>
-                          {upgradeMeta[key].desc} ·{' '}
-                          {key === 'turbo'
-                            ? '+' +
-                              (
-                                (TURBO_BONUS[level] + car.turbo) *
-                                tuning.metres
-                              ).toFixed(2) +
-                              ' m'
-                            : key === 'control'
-                              ? '+' +
-                                Math.round(
-                                  100 *
-                                    (CONTROL_WINDOW_BONUS[level] + car.control),
-                                ) +
-                                '%'
-                              : key === 'engine'
-                                ? '×' +
-                                  (
-                                    car.power * ENGINE_MULTIPLIER[level]
-                                  ).toFixed(3)
-                                : '-' +
-                                  Math.round(
-                                    100 *
-                                      (PROTECTION[level] +
-                                        car.reliability * 0.015),
-                                  ) +
-                                  '%'}
-                        </small>
-                        <span>
-                          {[1, 2, 3, 4, 5].map((n) => (
-                            <i key={n} className={n <= level ? 'filled' : ''} />
-                          ))}
-                        </span>
-                      </div>
-                      <Button
-                        className="small"
-                        disabled={level === 5 || profile.coins < cost}
-                        onClick={() => {
-                          if (buyUpgrade(preview, key)) audio.tone('upgrade')
-                        }}
-                      >
-                        {level === 5 ? 'MAX' : `◆ ${cost}`}
-                      </Button>
-                    </div>
-                  )
-                })}
-              </div>
-            </>
-          ) : (
-            <Button
-              className="primary full"
-              disabled={profile.coins < car.price}
-              onClick={() => {
-                if (buy(preview)) audio.tone('buy')
-              }}
-            >
-              BUY · ◆ {car.price.toLocaleString()}
-            </Button>
-          )}
-        </aside>
-      </div>
-    </Shell>
-  )
-}
-function Stat({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="statbar">
-      <span>{label}</span>
-      <i>
-        <b style={{ width: `${Math.min(100, value)}%` }} />
-      </i>
     </div>
   )
 }
@@ -905,7 +738,11 @@ export default function App() {
       )}
       {view === 'setup' && <Setup />}
       {view === 'practice' && <Setup practice />}
-      {view === 'garage' && <Garage />}
+      {view === 'garage' && (
+        <Suspense fallback={<div className="topbar">GARAGE…</div>}>
+          <Garage />
+        </Suspense>
+      )}
       {view === 'career' && <Career />}
       {view === 'settings' && <Settings />}
       {view === 'statistics' && <Statistics />}

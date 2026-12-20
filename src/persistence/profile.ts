@@ -1,10 +1,12 @@
 import { DEFAULT_UPGRADES, VEHICLES, mix } from '../config/gameConfig'
 import type { PlayerProfile, VehicleId } from '../types/game'
 
+import { validStyle } from '../../shared/cosmetics'
 const vehicleIds = Object.keys(VEHICLES) as VehicleId[]
 export function defaultProfile(): PlayerProfile {
   return {
     version: 1,
+    cosmetics: {},
     coins: 500,
     ownedVehicles: ['rookie'],
     selectedVehicle: 'rookie',
@@ -63,6 +65,11 @@ export function sanitizeProfile(input: unknown): PlayerProfile {
     ),
     ownedVehicles: owned.includes('rookie') ? owned : ['rookie', ...owned],
     selectedVehicle: selected,
+    cosmetics: Object.fromEntries(
+      vehicleIds
+        .filter((id) => validStyle(data.cosmetics?.[id]))
+        .map((id) => [id, data.cosmetics![id]]),
+    ),
     upgrades: Object.fromEntries(
       vehicleIds.map((id) => {
         const current = data.upgrades?.[id] ?? base.upgrades[id]

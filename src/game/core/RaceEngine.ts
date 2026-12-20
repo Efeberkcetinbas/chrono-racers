@@ -47,7 +47,7 @@ export function comboName(e: RaceEntrant) {
 }
 export type GridSlot = Pick<
   RaceEntrant,
-  'id' | 'name' | 'color' | 'vehicleId' | 'human'
+  'id' | 'name' | 'color' | 'vehicleId' | 'human' | 'cosmetics'
 >
 export interface OnlineGrid {
   slots: GridSlot[]
@@ -104,7 +104,13 @@ export class RaceEngine {
     this.totalRaceDistance = this.trackLength * this.settings.laps
     this.now = now
     this.go = now + 2550
-    const cars = this.rng.shuffle(Object.keys(VEHICLES) as VehicleId[])
+    // Keep the original six-slot gameplay RNG consumption independent of catalogue size.
+    for (let i = 0; i < 5; i++) this.rng.next()
+    const cars = new SeededRandom(this.seed).shuffle(
+      (Object.keys(VEHICLES) as VehicleId[]).filter(
+        (id) => id !== settings.vehicleId,
+      ),
+    )
     const l =
       1 + ['EASY', 'NORMAL', 'HARD', 'EXPERT'].indexOf(settings.difficulty)
     this.entrants = Array.from(

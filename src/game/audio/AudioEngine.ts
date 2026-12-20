@@ -224,6 +224,41 @@ class AudioEngine {
       k,
     )
   }
+  preview(id: VehicleId) {
+    const ctx = this.ctx
+    if (!ctx) return
+    this.stopPreview()
+    const t = ctx.currentTime
+    for (let band = 0; band < 3; band++) {
+      const name = 'preview' + band,
+        voice = this.play(
+          'engine',
+          'stem' + band + id,
+          () => track(ctx, motor(id, band)),
+          true,
+        )
+      const { src, g } = voice
+      this.loops.set(name, voice)
+      src.playbackRate.setValueAtTime(0.76, t)
+      src.playbackRate.linearRampToValueAtTime(2.12, t + 0.8)
+      src.playbackRate.linearRampToValueAtTime(0.81, t + 1.71)
+      g.gain.cancelScheduledValues(t)
+      g.gain.setValueAtTime(0, t)
+      for (const [at, load] of [
+        [0.09, 0],
+        [0.43, 1],
+        [0.8, 2],
+        [1.22, 1],
+        [1.65, 0],
+        [1.8, -1],
+      ])
+        g.gain.linearRampToValueAtTime(load === band ? 0.61 : 0, t + at)
+      src.stop(t + 1.85)
+    }
+  }
+  stopPreview() {
+    for (let i = 0; i < 3; i++) this.fade('preview' + i)
+  }
   drive(
     id: VehicleId,
     v: number,

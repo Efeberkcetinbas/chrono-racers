@@ -1,8 +1,9 @@
+import type { Cosmetics } from './cosmetics'
 import type { Weather, Sky } from './weather'
 import type { GridSlot } from '../src/game/core/RaceEngine'
 import type { Rhythm } from '../src/game/timing/TimingEngine'
 import type { RaceSettings, RoundResult, VehicleId } from '../src/types/game'
-export const VERSION = '1.4.0'
+export const VERSION = '1.4.1'
 export const ONLINE_MS = {
   BEGINNER: [50, 40, 35],
   NORMAL: [32, 25, 22],
@@ -45,6 +46,7 @@ export const defaults: Options = {
 export type Member = {
   id: string
   name: string
+  cosmetics?: Cosmetics
   vehicleId: VehicleId
   ready: boolean
   connected: boolean
@@ -88,11 +90,22 @@ export type StopInput = {
 }
 export type Reply = { error?: string; ticket?: Ticket; result?: RoundResult }
 export type Act =
-  | { kind: 'create'; name: string }
-  | { kind: 'join'; code: string; name: string }
+  | {
+      kind: 'create'
+      name: string
+      vehicleId?: VehicleId
+      cosmetics?: Cosmetics
+    }
+  | {
+      kind: 'join'
+      code: string
+      name: string
+      vehicleId?: VehicleId
+      cosmetics?: Cosmetics
+    }
   | ({ kind: 'resume' } & Ticket)
   | { kind: 'ready'; ready: boolean }
-  | { kind: 'car'; vehicleId: VehicleId }
+  | { kind: 'car'; vehicleId: VehicleId; cosmetics?: Cosmetics }
   | { kind: 'settings'; patch: Partial<Options> }
   | { kind: 'kick'; id: string }
   | { kind: 'loaded'; raceId: string }

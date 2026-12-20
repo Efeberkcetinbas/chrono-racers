@@ -59,7 +59,9 @@ test('V1 save, isolated lab, audio levels, voice cleanup and pause', async ({
   await page.goto('/')
   await page.getByText('GARAGE', { exact: true }).click()
   await expect(page.locator('.coin')).toContainText(/1.456/)
-  await expect(page.locator('.stage-copy h2')).toHaveText('STORM')
+  await expect(
+    page.getByRole('heading', { name: 'STORM', exact: true }),
+  ).toHaveText('STORM')
   await page.goto('/?lab')
   await page.getByText('SETTINGS', { exact: true }).click()
   await expect(page.locator('.coin')).toContainText('500')
@@ -134,5 +136,7 @@ test('V1 save, isolated lab, audio levels, voice cleanup and pause', async ({
   expect(errors).toEqual([])
   await page.goto('/')
   await page.getByText('GARAGE', { exact: true }).click()
-  await expect(page.locator('.stage-copy h2')).toHaveText('STORM')
+  await expect(
+    page.getByRole('heading', { name: 'STORM', exact: true }),
+  ).toHaveText('STORM')
 })

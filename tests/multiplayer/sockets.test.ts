@@ -1,3 +1,4 @@
+import { stock } from '../../shared/cosmetics'
 import { beforeEach, afterEach, it, expect } from 'vitest'
 import { io, type Socket } from 'socket.io-client'
 import { host } from '../../server/game'
@@ -302,7 +303,29 @@ it('retains the authoritative weather sequence across a mid-transition reconnect
       patch: { trackId: 'tropical-rush', weather: 'dynamic' },
     }),
   ).toEqual({})
+  const cosmetics = {
+    ...stock('orion-one'),
+    number: 93,
+    nitro: 'Purple Plasma' as const,
+    secondary: '#cafe00',
+  }
+  expect(
+    (
+      await send(guest.s, {
+        kind: 'car',
+        vehicleId: 'orion-one',
+        cosmetics: { ...cosmetics, number: 109 },
+      })
+    ).error,
+  ).toBeTruthy()
+  expect(
+    await send(guest.s, { kind: 'car', vehicleId: 'orion-one', cosmetics }),
+  ).toEqual({})
   const { go } = await start(group)
+  for (const p of group) {
+    expect(p.room!.grid[1]).toMatchObject({ vehicleId: 'orion-one', cosmetics })
+    expect(JSON.stringify(p.frame)).not.toContain('cosmetics')
+  }
   expect(host.room!.weatherPlan).toEqual(['sunny', 'rain', 'sunset'])
   expect(guest.room!.weatherPlan).toEqual(host.room!.weatherPlan)
   guest.s.disconnect()
@@ -317,5 +340,6 @@ it('retains the authoritative weather sequence across a mid-transition reconnect
   await until(() => !!rejoin.room?.go)
   expect(rejoin.room!.go).toBe(go)
   expect(rejoin.room!.weatherPlan).toEqual(host.room!.weatherPlan)
+  expect(rejoin.room!.grid[1].cosmetics).toEqual(cosmetics)
   expect(rejoin.room!.options.trackId).toBe('tropical-rush')
 })

@@ -1,3 +1,25 @@
+# V1.4.1 · Araç ve garaj testi
+
+20 Aralık 2026 · Yerel üretim paketi · Chrome, ANGLE D3D11, RTX 3050 Laptop 6 GB · 1920 × 1080 Medium · RACE kamera · Adaptif kalite kapalı
+
+Grand Prix Stadium'da her koşu 16 saniye sürdü. Her grupta 10 farklı araç aynı anda 10 kez sırayla Overload ve Perfect aldı. Hücreler ilk koşuyu ve tekrarı gösterir.
+
+| Araç ve hava | Ortalama FPS | %1 Low | P95 ms | P99 ms | En uzun ms |
+|---|---:|---:|---:|---:|---:|
+| Vortex GP · yağmur | 78,20 / 82,29 | 16,87 / 16,39 | 24,3 / 18,7 | 30,4 / 24,5 | 212,2 / 157,5 |
+| Glacier RX · kar | 71,11 / 80,76 | 29,93 / 29,80 | 24,3 / 24,2 | 30,3 / 30,3 | 37,1 / 42,3 |
+| Orion One · gece | 90,54 / 103,97 | 29,46 / 31,82 | 24,2 / 18,3 | 30,3 / 24,4 | 42,5 / 42,6 |
+
+**Kararlı 60 FPS sağlanmadı.** Altı koşunun ortalaması 60 FPS üzerinde. P95 tüm koşularda 16,67 ms'yi aştı. En uzun kareler ilk test olan yağmurda görüldü. İlk kullanım ve hava etkileri ayrı ölçülmediğinden neden ayrıştırılamadı. %1 Low en yavaş ⌈N/100⌉ karenin ortalama süresinden hesaplandı. Başka pist ve yüklerle yapılan V1.4.0 testleriyle doğrudan kıyaslanmamalı.
+
+- Gövdeler yalnızca kullanılan modeller için üretilir. Model değişiminde eski gövde bırakılır. Renk, desen ve yarış numaraları ek doku kullanmaz. 40 tekerlek jant tipine göre en çok dört instanced çizimde işlenir. Mevcut 900 yuvalı efekt havuzu korundu. En çok 40 çizim ve 447 aktif yarış parçacığı ölçüldü.
+- Aynı GPU üzerinde üç eşzamanlı istemciyle yerel yarışta 41,6–42,4 FPS ölçüldü. Bu ayrı bir iş yükü. Ağ örneğinde RTT 8,2 ms, jitter 4,0 ms, kayıp 1/400.
+- Üretim varlıkları 1,60 MB / 2,50 MB. Three.js paket boyutu uyarısı sürüyor. Yerel ön izlemeyi 4173 portunda başlatıp `VEHICLE_QA_URL=http://127.0.0.1:4173/` ile `node scripts/vehicle-qa.mjs perf` çalıştırılabilir. [Galeri](./docs/screenshots/v1.4.1/index.html), perf-first.json ve perf.json yerel QA dizininde.
+
+---
+
+## Önceki sürümler
+
 # World Expansion 1.4.0 · Yerel performans
 
 19 Aralık 2026 · Chrome 159.0.8154.59 · ANGLE D3D11 · RTX 3050 6 GB Laptop · 1920 × 1080 Medium · 10 araç · RACE kamera · adaptif kalite kapalı

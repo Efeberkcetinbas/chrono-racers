@@ -1,3 +1,19 @@
+# Chrono Racers 1.4.1 · Vehicle & Garage Expansion
+
+20 Aralık 2026 · `feature/v1.4.1-vehicle-expansion` · Yerel geri dönüş noktası `checkpoint/v1.4.0-before-1.4.1` → `de44003`. [Canlı V1.4.0](https://efeberkcetinbas.github.io/chrono-racers/) ve Render ayarları değişmedi. Yayın için ileride istemci ve sunucu birlikte güncellenmeli.
+
+- 20 prosedürel model aynı garaj ve yarış bileşenini kullanıyor. Gövde, aks, far, egzoz ve lastik ölçüleri modelden geliyor. Boya ve numara geometriye işleniyor. Dış model, logo, ses kaydı veya doku eklenmedi.
+- Yeni araçlar 1.800–12.000 coin. Eski fiyatlar, yükseltmeler ve ödüller korundu. Yerel kayıt anahtarı ve şeması geriye uyumlu. Geçersiz tasarımlar diğer kayıt alanlarını etkilemeden fabrika görünümüne döner. Çevrimiçi seçimler sahiplikten bağımsız ve eşit performanslı.
+- [Yerel görüntü galerisi](./docs/screenshots/v1.4.1/index.html) ve [performans raporu](./PERFORMANCE_REPORT.md). Ham ölçüm ve ekran görüntüleri önceki sürümlerdeki gibi Git dışında.
+- Tip denetimi, 77/77 mantık ve entegrasyon testi, üretim derlemesi ve boyut denetimi geçti. 15/15 tarayıcı senaryosu geçti. Eski garaj seçicisi yerine görünür araç başlığını kullanan üç ses senaryosu yeniden çalıştırıldı. Pixel 5 ve iPhone 13 yatay emülasyonları kullanıldı.
+- Chrome'da 20 garaj ve 20 yarış kontrolü yapıldı. İki ayrı sıkışık grupta 40/40 tekerlek döndü, 10/10 gövdede süspansiyon ve arıza tepkisi izlendi. Her gruptaki 40 alev katmanının başlangıcı en yakın gövde noktasına 0,034 model biriminden daha yakındı.
+- Yerel Tropical Rush testinde Orion One, Leviathan, Dust Wolf ve yedi bot yarıştı. İlk denemede sıralı STOP kontrolü zaman aşımına uğradı. Girişler bağımsız izlendiğinde üç istemcide tasarımlar, yağmurda aynı kimlikle dönüş, ortak sonuç ve rövanş doğrulandı. Kare paketleri kozmetik içermedi. Yerel ön izlemede `VEHICLE_QA=1` ile `npm run test:online` bu senaryoyu çalıştırır.
+- Ortalama 60 FPS aşıldı. Kare süresi hedefi sağlanmadı.
+
+---
+
+## Önceki sürüm
+
 # Chrono Racers 1.4.0 — World Expansion
 
 19 Aralık 2026 · Yerel `feature/v1.4-world-expansion` · Başlangıç ve geri dönüş etiketi `checkpoint/v1.3.1-before-1.4` (`b471b1b`). [Canlı oyun](https://efeberkcetinbas.github.io/chrono-racers/) V1.3.1'de bırakıldı. GitHub Pages, Render ve ücretli planda değişiklik yok.

@@ -63,7 +63,15 @@ function Course({ id }: { id: TrackId }) {
     </>
   )
 }
-function Preview({ id, car }: { id: TrackId; car: VehicleId }) {
+function Preview({
+  id,
+  car,
+  style,
+}: {
+  id: TrackId
+  car: VehicleId
+  style?: import('../../shared/cosmetics').Cosmetics
+}) {
   return (
     <div className="pit-preview">
       <Canvas
@@ -77,7 +85,7 @@ function Preview({ id, car }: { id: TrackId; car: VehicleId }) {
         <hemisphereLight args={['#fff', '#b9d4e5', 2]} />
         <directionalLight position={[2, 5, 4]} intensity={2.8} />
         <group position={[0, -0.55, 0]}>
-          <VehicleModel id={car} scale={1.55} />
+          <VehicleModel cosmetics={style} id={car} scale={1.55} />
         </group>
       </Canvas>
     </div>
@@ -92,7 +100,16 @@ function Hub({ l, back }: { l: Connection; back: () => void }) {
   async function enter(a: Act) {
     if (busy) return
     setBusy(true)
-    const r = await l.act(a)
+    const p = useGameStore.getState().profile
+    const r = await l.act(
+      a.kind === 'create' || a.kind === 'join'
+        ? {
+            ...a,
+            vehicleId: p.selectedVehicle,
+            cosmetics: p.cosmetics[p.selectedVehicle],
+          }
+        : a,
+    )
     if (r.ticket && a.kind !== 'resume')
       localStorage.setItem('chrono-pilot', name.trim())
     setBusy(false)
@@ -266,14 +283,15 @@ function Lobby({
     Array.from({ length: b - a + 1 }, (_, i) => i + a)
   const canStart =
     r.grid.length >= 2 && r.members.every((m) => m.connected && m.ready)
-  const cycle = (direction: number) =>
+  const cycle = (direction: number) => {
+    const vehicleId =
+      cars[(cars.indexOf(me.vehicleId) + direction + cars.length) % cars.length]
     act({
       kind: 'car',
-      vehicleId:
-        cars[
-          (cars.indexOf(me.vehicleId) + direction + cars.length) % cars.length
-        ],
+      vehicleId,
+      cosmetics: useGameStore.getState().profile.cosmetics[vehicleId],
     })
+  }
   return (
     <main className="friends pit">
       <div className="pit-page">
@@ -309,7 +327,7 @@ function Lobby({
               <b>{TRACKS[o.trackId].name}</b>
               <small>{TRACKS[o.trackId].length} M</small>
             </header>
-            <Preview id={o.trackId} car={me.vehicleId} />
+            <Preview id={o.trackId} car={me.vehicleId} style={me.cosmetics} />
             <div className="car-choice">
               <button aria-label="Önceki araç" onClick={() => cycle(-1)}>
                 ‹

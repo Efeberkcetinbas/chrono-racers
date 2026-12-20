@@ -108,17 +108,18 @@ export function host(config: Config) {
     if (!lobby(r)) return
     const free = colors.filter((c) => !r.members.some((m) => m.color === c))
     r.grid = [
-      ...r.members.map(({ id, name, vehicleId, color }) => ({
+      ...r.members.map(({ id, name, vehicleId, cosmetics }) => ({
         id,
         name,
         vehicleId,
-        color,
+        cosmetics,
+        color: cosmetics?.primary ?? VEHICLES[vehicleId].primary,
         human: true,
       })),
       ...Array.from({ length: r.options.bots }, (_, i) => ({
         id: 'bot-' + i,
         name: BOT_NAMES[i],
-        vehicleId: vehicles[(i + 1) % 6],
+        vehicleId: vehicles[(i + 1) % vehicles.length],
         color: free[i],
         human: false,
       })),
@@ -248,7 +249,8 @@ export function host(config: Config) {
       const m: Member = {
         id: randomUUID(),
         name: a.name,
-        vehicleId: 'rookie',
+        vehicleId: a.vehicleId ?? 'rookie',
+        cosmetics: a.cosmetics,
         ready: false,
         loaded: false,
         connected: true,
@@ -320,6 +322,7 @@ export function host(config: Config) {
     if (a.kind === 'ready') m.ready = a.ready
     else if (a.kind === 'car') {
       m.vehicleId = a.vehicleId
+      m.cosmetics = a.cosmetics
       m.ready = false
     } else {
       if (id !== r.host) return error('Bu işlem yalnızca oda sahibine açık.')

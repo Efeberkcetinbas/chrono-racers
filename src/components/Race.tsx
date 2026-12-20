@@ -38,9 +38,16 @@ export function Race({
     else if (leave) leave()
     else setView('menu')
   }
-  const [e] = useState(
-    () => net ?? new RaceEngine(cfg, profile.upgrades[cfg.vehicleId]),
-  )
+  const [e] = useState(() => {
+    if (net) return net
+    const engine = new RaceEngine(cfg, profile.upgrades[cfg.vehicleId])
+    const style = profile.cosmetics[cfg.vehicleId]
+    if (style) {
+      engine.player.cosmetics = style
+      engine.player.color = style.primary
+    }
+    return engine
+  })
   const [fx] = useState(() => {
     const f = new Director(e, (k) => audio.tone(k))
     f.intensity = s.intensity

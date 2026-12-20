@@ -1,3 +1,4 @@
+import { rigs } from './Chassis'
 import { useMemo, useRef, useEffect } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as T from 'three'
@@ -174,11 +175,15 @@ function Lighting({ fx }: { fx: Director }) {
         0xd6faff,
         0.63 * intensity,
       )
-      for (const side of [-0.24, 0.24]) {
+      const rig = rigs[c.driver.vehicleId],
+        front = (rig.nose + 0.026) * 0.592,
+        tail = (rig.tail + 0.046) * 0.592
+      for (let sign = -1; sign <= 1; sign += 2) {
+        const side = sign * rig.width * 0.41
         beam(
-          p.x + sn * 0.63 + cs * side,
-          0.32,
-          p.z + cs * 0.63 - sn * side,
+          p.x + sn * front + cs * side,
+          rig.belt * 0.592 - 0.025,
+          p.z + cs * front - sn * side,
           y,
           0.28,
           0.31,
@@ -186,9 +191,9 @@ function Lighting({ fx }: { fx: Director }) {
           3 * intensity,
         )
         beam(
-          p.x - sn * 0.69 + cs * side,
-          0.26,
-          p.z - cs * 0.69 - sn * side,
+          p.x - sn * tail + cs * side,
+          rig.belt * 0.592 - 0.02,
+          p.z - cs * tail - sn * side,
           y,
           0.22,
           0.2,

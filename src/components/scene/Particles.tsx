@@ -56,8 +56,8 @@ function particle() {
     alpha: 0,
   }
 }
-const exhaustOffsets = [-0.18, 0.18],
-  tyreOffsets = [-0.27, 0.27]
+import { rigs } from './Chassis'
+import { flames, trails, festival, stock } from '../../../shared/cosmetics'
 // Three uploads an entire attribute when no update ranges are supplied.
 // Retain each range object across frames and upload only the live prefix.
 function uploader() {
@@ -71,14 +71,32 @@ function uploader() {
   }
 }
 function createPool(fx: Director) {
-  let activeUntil = -Infinity
+  let activeUntil = -Infinity,
+    finishTime = -1,
+    now = 0
   const pool = Array.from({ length: size }, particle),
     facing = new T.Matrix4(),
     palette = new Map<number, T.Color>()
   const uploadMatrix = uploader(),
     uploadShade = uploader(),
     uploadStyle = uploader()
-  const emitters = fx.cars.map(() => ({ last: -Infinity, burst: -Infinity }))
+  const emitters = fx.cars.map(({ driver: d }) => {
+    const rig = rigs[d.vehicleId],
+      style = d.cosmetics ?? stock(d.vehicleId)
+    const offset = (a: number) => [-a * 0.592, a * 0.592]
+    return {
+      last: -Infinity,
+      burst: -Infinity,
+      won: false,
+      x: offset(rig.exhaustX),
+      tyres: offset(rig.track),
+      z: (rig.tail + 0.06) * 0.592,
+      y: rig.exhaustY * 0.592 + 0.053,
+      fire: flames[style.nitro],
+      trail: trails[style.trail],
+      victory: style.victory,
+    }
+  })
   const style = new T.InstancedBufferAttribute(new Float32Array(size * 2), 2)
   const geometry = new T.PlaneGeometry()
   const shade = new T.InstancedBufferAttribute(new Float32Array(size * 3), 3)
@@ -103,9 +121,9 @@ function createPool(fx: Director) {
     vy = 0,
     vz = 0,
   ) {
-    activeUntil = Math.max(activeUntil, fx.now + life)
+    activeUntil = Math.max(activeUntil, now + life)
     const p = pool[cursor++ % pool.length]
-    p.start = fx.now
+    p.start = now
     p.life = life
     p.x = x
     p.y = y
@@ -127,7 +145,9 @@ function createPool(fx: Director) {
       mesh.count = fx.stats.particles = 0
       return
     }
-    const now = fx.now
+    // The race clock freezes at the flag, but the victory particles keep moving.
+    if (fx.e.finished && finishTime < 0) finishTime = performance.now()
+    now = fx.now + (finishTime < 0 ? 0 : performance.now() - finishTime)
     const view = facing.makeRotationFromQuaternion(camera.quaternion).elements
     const m = mesh.instanceMatrix.array
     function draw(
@@ -191,12 +211,40 @@ function createPool(fx: Director) {
         bad = power < 0 && age < tuning.penaltySeconds * 1000
       const hot = power > 0.07 && age < 1370
       const slide = now - c.tyres < 900 || Math.abs(c.drift) > 0.047
-      const a = c.yaw,
+      const e = emitters[i],
+        a = c.yaw + c.drift,
         sn = Math.sin(a),
         cs = Math.cos(a),
-        x = c.pos.x - 0.58 * sn,
-        z = c.pos.z - 0.58 * cs
-      const e = emitters[i]
+        x = c.pos.x - e.z * sn,
+        z = c.pos.z - e.z * cs
+      if (!e.won && fx.e.finished && fx.e.winnerIds.includes(c.driver.id)) {
+        e.won = true
+        for (let k = 0; k < 105; k++) {
+          const theta = k * 2.4,
+            v = 1 + Math.random() * 4,
+            gold = e.victory === 'Gold Particles',
+            rainbow = e.victory === 'Color Festival'
+          spawn(
+            1280 + Math.random() * 565,
+            x,
+            0.37,
+            z,
+            theta,
+            gold ? 0.18 : 0.102,
+            rainbow ? 0.51 : 0.24,
+            gold
+              ? k % 2
+                ? 0xffbb11
+                : 0xffeb93
+              : festival[k % festival.length],
+            gold ? 0 : rainbow ? 4 : 3,
+            1,
+            Math.sin(theta) * v,
+            1 + Math.random() * 3,
+            Math.cos(theta) * v,
+          )
+        }
+      }
       const kick = own
         ? Math.max(
             fx.pass,
@@ -254,26 +302,26 @@ function createPool(fx: Director) {
                 power *
                 Math.min(1, (1370 - age) / 430),
             )
-        for (const side of exhaustOffsets) {
+        for (const side of e.x) {
           draw(
             x + cs * side - (sn * length) / 2,
-            0.225,
+            e.y,
             z - sn * side - (cs * length) / 2,
             a,
             0.25 + 0.23 * Math.abs(power),
             length,
-            bad ? 0xff4206 : 0x008dff,
+            bad ? 0xff4206 : e.fire[0],
             2,
             0.98,
           )
           draw(
             x + cs * side - sn * length * 0.27,
-            0.235,
+            e.y + 0.01,
             z - sn * side - cs * length * 0.27,
             a,
             0.16,
             length * 0.55,
-            bad ? 0xffad11 : 0xbaffff,
+            bad ? 0xffad11 : e.fire[1],
             2,
             1,
           )
@@ -301,13 +349,24 @@ function createPool(fx: Director) {
         )
       }
       if (slide || (hot && power >= 0.57) || bad) {
-        for (const side of tyreOffsets) {
+        for (const side of e.tyres) {
           const xx = x + side * cs,
             zz = z - side * sn
           if (slide)
             spawn(1080, xx, 0.053, zz, a, 0.092, 0.53, 0x060d1a, 3, 0.63)
           if (hot && power >= 0.57)
-            spawn(310, xx, 0.16, zz, a, 0.17, 0.82, 0x22cfff, 4, 0.85)
+            spawn(
+              e.trail[0],
+              xx,
+              0.16,
+              zz,
+              a,
+              e.trail[1],
+              e.trail[2],
+              e.fire[2],
+              e.trail[2] < 0.2 ? 3 : 4,
+              0.85,
+            )
           if (bad && age < 610)
             spawn(
               305,
