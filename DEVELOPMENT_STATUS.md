@@ -1,6 +1,8 @@
 # Chrono Racers 1.4.1 · Vehicle & Garage Expansion
 
-20 Aralık 2026 · `feature/v1.4.1-vehicle-expansion` · Yerel geri dönüş noktası `checkpoint/v1.4.0-before-1.4.1` → `de44003`. [Canlı V1.4.0](https://efeberkcetinbas.github.io/chrono-racers/) ve Render ayarları değişmedi. Yayın için ileride istemci ve sunucu birlikte güncellenmeli.
+20 Aralık 2026 · [Oyun](https://efeberkcetinbas.github.io/chrono-racers/) · [Sunucu sağlığı](https://chrono-racers-friends.onrender.com/health) · [V1.4.0 geri dönüş noktası](https://github.com/Efeberkcetinbas/chrono-racers/tree/checkpoint/v1.4.0-before-1.4.1) (de44003).
+
+Yayın paketi 673aa74 oyun kodunu ve 1.4.1 ağ protokolünü kullanıyor. Pages ve Render aynı main sürümünden dağıtılır. Geri dönüşte iki servis birlikte de44003 sürümüne alınmalı. Fiyat, görsel kalite, ses, çözünürlük ve kronometre korunuyor. İlk STOP kontrolüne sunucu yanıtı ölçümü eklendi. [Karşılaştırmalı ölçümler](./PERFORMANCE_REPORT.md).
 
 - 20 prosedürel model aynı garaj ve yarış bileşenini kullanıyor. Gövde, aks, far, egzoz ve lastik ölçüleri modelden geliyor. Boya ve numara geometriye işleniyor. Dış model, logo, ses kaydı veya doku eklenmedi.
 - Yeni araçlar 1.800–12.000 coin. Eski fiyatlar, yükseltmeler ve ödüller korundu. Yerel kayıt anahtarı ve şeması geriye uyumlu. Geçersiz tasarımlar diğer kayıt alanlarını etkilemeden fabrika görünümüne döner. Çevrimiçi seçimler sahiplikten bağımsız ve eşit performanslı.

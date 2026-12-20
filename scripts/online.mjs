@@ -121,6 +121,36 @@ try {
       console.log('page error', e.stack?.slice(0, 480))
     })
     p.on('websocket', (ws) => {
+      // Capture only the first STOP acknowledgement, never tickets or full packets.
+      if (vehicles) {
+        let ack = '',
+          sentAt = 0
+        ws.on('framesent', ({ payload }) => {
+          if (
+            ack ||
+            typeof payload !== 'string' ||
+            !payload.includes('"kind":"stop"')
+          )
+            return
+          const id = payload.match(/^42([0-9]+)/)?.[1]
+          if (id) {
+            ack = '43' + id + '['
+            sentAt = performance.now()
+          }
+        })
+        ws.on('framereceived', ({ payload }) => {
+          if (!ack || typeof payload !== 'string' || !payload.startsWith(ack))
+            return
+          const [reply] = JSON.parse(payload.slice(ack.length - 1))
+          console.log(
+            'first STOP',
+            i,
+            Math.round(performance.now() - sentAt),
+            'ms',
+            reply.result ? 'accepted' : reply.error,
+          )
+        })
+      }
       if (vehicles)
         ws.on('framereceived', ({ payload }) => {
           if (typeof payload !== 'string') return
@@ -225,9 +255,10 @@ try {
   // Observe each short lock in its own context without waiting for the other driver.
   await Promise.all(
     [a, c].map(async (p) => {
-      if (p === a) await p.keyboard.press('Space')
-      else await p.locator('.stop-button').tap()
-      await p.getByText('LOCKED', { exact: true }).waitFor({ timeout: 5000 })
+      await Promise.all([
+        p.getByText('LOCKED', { exact: true }).waitFor({ timeout: 5000 }),
+        p === a ? p.keyboard.press('Space') : p.locator('.stop-button').tap(),
+      ])
     }),
   )
   await a.keyboard.press('Escape')

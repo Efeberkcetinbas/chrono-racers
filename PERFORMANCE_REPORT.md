@@ -1,3 +1,21 @@
+# V1.4.1 · Yayın kontrolü
+
+RTX 3050 Laptop 6 GB, Chrome / ANGLE D3D11, Grand Prix Stadium, RACE, 1920 × 1080 Medium. Adaptif kalite kapalı. Her satırda aynı 10 farklı araç, aynı sırayla 16 saniyede 10 eşzamanlı Overload / Perfect patlaması. Her çift önce 673aa74, sonra tam boy bildirim ön hazırlığı denemesini gösterir.
+
+| Hava | FPS | %1 Low | P95 ms | P99 ms | En uzun ms |
+|---|---:|---:|---:|---:|---:|
+| Yağmur | 80,85 / 97,01 | 16,86 / 14,83 | 24,2 / 18,2 | 30,4 / 24,3 | 157,4 / 181,9 |
+| Kar | 121,22 / 123,86 | 47,56 / 52,11 | 12,4 / 12,3 | 18,3 / 18,2 | 30,4 / 24,6 |
+| Gece | 122,03 / 122,28 | 40,53 / 50,40 | 12,3 / 12,3 | 18,2 / 18,3 | 91,3 / 24,4 |
+
+Ayrı Chrome Performance kayıtlarında ilk Overload sırasında yağmurda 237 ms, kar ilk çalıştırıldığında 224 ms kare aralığı görüldü. Chrome GPU raster kuyruğunda aynı anlarda 211 ve 209 ms süren RasterDecoder flush işlemleri vardı. İlk sıçramada yeni WebGL programı, geometri veya doku yüklemesi kaydedilmedi. Hava ve yarış parçacık havuzları, dinamik tampon aralıkları, shader ve doku ön hazırlığı ile V1.3.1 ses işçisi korunuyor. Her sıçramanın nedeni kesinleşmedi.
+
+Yağmur tekrarında deneme 116,36 FPS, %1 Low 21,89 FPS, P95 18,1 ms, maksimum 181,9 ms verdi. En uzun kare uzadığı ve %1 Low tutarlı iyileşmediği için deneme geri alındı. Yayın kodu ilk sütunlardaki 673aa74 ile aynı. %1 Low 60 FPS hedefi sağlanmadı. Ham ölçümler yerel docs/screenshots/v1.4.1/release dizininde.
+
+İlk STOP zaman aşımında sunucu yanıtı kaydedilmemişti. Test artık giriş ile LOCKED gözlemini eşzamanlı başlatır ve ilk sunucu yanıtını kaydeder. Yerel üç istemcili tekrarda ilk klavye ve dokunma kabul edildi (38 ve 25 ms). Eski zaman aşımının kaynağı kanıtlanamadı. Zamanlama pencereleri ve giriş toleransları aynı kaldı.
+
+---
+
 # V1.4.1 · Araç ve garaj testi
 
 20 Aralık 2026 · Yerel üretim paketi · Chrome, ANGLE D3D11, RTX 3050 Laptop 6 GB · 1920 × 1080 Medium · RACE kamera · Adaptif kalite kapalı
